@@ -5861,8 +5861,8 @@ const GhostCore = (() => {
     cv.style.touchAction = "none";
     const sec = v => v.toFixed(1).replace(".", AVL ? "." : ",");
     const draw = () => {
-      const s = shots[k], dpr = Math.min(3, window.devicePixelRatio || 1), W = view.clientWidth, H = view.clientHeight;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      const s = shots[k], dpr = Math.min(window.avPickRaf !== false && matchMedia("(pointer: coarse)").matches ? 2 : 3, window.devicePixelRatio || 1), W = view.clientWidth, H = view.clientHeight;
+      { const cw = Math.round(W * dpr), ch = Math.round(H * dpr); if (window.avPickRaf === false || cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } }   // 1.10.22: ikke nytt bildeminne ved hver tegning
       const sc0 = Math.min(cv.width / s.w, cv.height / s.h), sc = sc0 * zv.z;
       if (zv.cx == null) { zv.cx = s.w / 2; zv.cy = s.h / 2; }
       // bildet skal dekke visningen når det er forstørret (ingen tom kant å dra inn)
@@ -5905,6 +5905,12 @@ const GhostCore = (() => {
           : `Appen klarte ikke å følge ${nm2} sikkert fra ${sec(opt.from)} til ${sec(opt.to)} s (${GH.cam && GH.cam[k === "A" ? 0 : 1] < 1.5 ? "andre personer eller portflagg i nærheten, eller løperen er langt unna" : "rask panorering, uskarphet eller folk i nærheten"}). Trykk på ${nm2} i dette bildet, så sporer appen videre derfra. Trykk Hopp over hvis ${nm2} ikke er i bildet; da skjules ghosten i det partiet.`;
       }
     };
+    let drawQ = 0;   // 1.10.22: én tegning per skjermbilde under knip og dra
+    const drawSoon = () => { if (window.avPickRaf === false) return draw(); if (!drawQ) drawQ = requestAnimationFrame(() => { drawQ = 0; draw(); }); };
+    const relay = () => { if (!drawQ || !map) return; const s = shots[k], sc0 = Math.min(cv.width / s.w, cv.height / s.h), sc = sc0 * zv.z;   // samme utregning som i draw, uten å tegne
+      const hw = cv.width / 2 / sc, hh = cv.height / 2 / sc;
+      zv.cx = s.w / 2 <= hw ? s.w / 2 : clamp(zv.cx, hw, s.w - hw); zv.cy = s.h / 2 <= hh ? s.h / 2 : clamp(zv.cy, hh, s.h - hh);
+      map = { sc, ox: cv.width / 2 - zv.cx * sc, oy: cv.height / 2 - zv.cy * sc, dpr: map.dpr }; };
     const tap = e => {
       if (!map) return;
       const r = cv.getBoundingClientRect(), s = shots[k];
@@ -5952,11 +5958,11 @@ const GhostCore = (() => {
       const pts = new Map(); let gest = null, lastTap = 0, tapT = 0;
       const toImg = (cxs, cys) => { const r = cv.getBoundingClientRect(); return [((cxs - r.left) * map.dpr - map.ox) / map.sc, ((cys - r.top) * map.dpr - map.oy) / map.sc]; };
       const zoomAt = (f, cxs, cys) => {   // forstørr med faktor f, punktet under fingeren/musen blir liggende
-        if (!map) return; const zmax = (s => { const sc0 = map.sc / zv.z, kb = s.img.width / s.w; return Math.max(1.5, Math.min(8, 4 * map.dpr * kb / sc0)); })(shots[k]);
+        if (!map) return; relay(); const zmax = (s => { const sc0 = map.sc / zv.z, kb = s.img.width / s.w; return Math.max(1.5, Math.min(8, 4 * map.dpr * kb / sc0)); })(shots[k]);
         const zt = zv.z * f; zv.atMax = zt > zmax + 0.01;
         const [ix, iy] = toImg(cxs, cys), z1 = clamp(zt, 1, zmax), r = cv.getBoundingClientRect();
         const nsc = map.sc / zv.z * z1, vx = (cxs - r.left) * map.dpr, vy = (cys - r.top) * map.dpr;
-        zv.z = z1; zv.cx = ix - (vx - cv.width / 2) / nsc; zv.cy = iy - (vy - cv.height / 2) / nsc; draw(); };
+        zv.z = z1; zv.cx = ix - (vx - cv.width / 2) / nsc; zv.cy = iy - (vy - cv.height / 2) / nsc; drawSoon(); };
       cv.addEventListener("pointerdown", e => { cv.setPointerCapture && cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
         if (pts.size === 2) { const [a, b] = [...pts.values()]; gest = { pinch: true, d0: Math.hypot(a[0] - b[0], a[1] - b[1]), z0: zv.z }; }
         else if (pts.size === 1) gest = { x0: e.clientX, y0: e.clientY, cx0: zv.cx, cy0: zv.cy, moved: false }; }, o);
@@ -5965,7 +5971,7 @@ const GhostCore = (() => {
           if (gest.d0 > 10) zoomAt(Math.max(1, gest.z0 * d / gest.d0) / zv.z, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gest.moved = true; return; }
         const dx = e.clientX - gest.x0, dy = e.clientY - gest.y0;
         if (Math.hypot(dx, dy) > 8) gest.moved = true;
-        if (gest.moved && zv.z > 1) { zv.cx = gest.cx0 - dx * map.dpr / map.sc; zv.cy = gest.cy0 - dy * map.dpr / map.sc; draw(); } }, o);
+        if (gest.moved && zv.z > 1) { zv.cx = gest.cx0 - dx * map.dpr / map.sc; zv.cy = gest.cy0 - dy * map.dpr / map.sc; drawSoon(); } }, o);
       const up = e => { const had = pts.delete(e.pointerId); if (!had) return;
         if (gest && gest.pinch) { if (pts.size === 0) gest = null; return; }
         if (gest && !gest.moved && e.type === "pointerup") {
@@ -9080,7 +9086,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.21 · 28.11.2026";
+  const AV_VERSION = "1.10.22 · 29.11.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? "Version " : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
