@@ -4445,7 +4445,9 @@ const GhostCore = (() => {
   }
   async function hearQueued() {
     if (hearQueued.busy) return; hearQueued.busy = true;
-    try { for (const q of [P.A, P.B]) { const w = q.hearWait; if (!w) continue; q.hearWait = null; await new Promise(r => setTimeout(r, 1500)); await hear(q, w.file, w.my); } }
+    try { for (const q of [P.A, P.B]) { const w = q.hearWait; if (!w) continue; q.hearWait = null; await new Promise(r => setTimeout(r, 1500));
+        while (GH.oneAtATime !== false && window.avHdBusy) { runnerState(q, "listening", AVL ? "Listens for the name when the video is converted to HD …" : "Lytter etter navnet når videoen er gjort om til HD …"); await new Promise(r => setTimeout(r, 700)); }   // 1.10.26: én tung jobb om gangen
+        window.avHearBusy = true; try { await hear(q, w.file, w.my); } finally { window.avHearBusy = false; } } }
     finally { hearQueued.busy = false; if (window.avAsrFree) window.avAsrFree(); if (P.A.hearWait || P.B.hearWait) hearQueued(); }
   }
 
@@ -6239,8 +6241,10 @@ const GhostCore = (() => {
       if (!(matchMedia("(pointer: coarse)").matches || window.avForceHD)) return;
       if (![P.A, P.B].some(p => Math.max(p.v.videoWidth, p.v.videoHeight) > 2000 && p.hdFile !== p.file)) return;
       hdBusy = true; const t0 = performance.now();
+      if (GH.oneAtATime !== false) { while (window.avHearBusy) await new Promise(r => setTimeout(r, 700)); if (window.avAsrFree) window.avAsrFree(); }   // 1.10.26: vent til navnelyttingen er ferdig, og frigjør talemodellen
+      window.avHdBusy = true;
       try { pause(); if (await mobileHD()) { GH.hdEarly = true; say(AVL ? `The 4K videos are converted to HD for the phone (${((performance.now() - t0) / 1000).toFixed(0)} s). You can set the start now.` : `4K-videoene er gjort om til HD for mobilen (${((performance.now() - t0) / 1000).toFixed(0)} s). Nå kan du sette start.`); } }
-      catch (e) { console.warn("tidlig 4K→HD", e); } finally { hdBusy = false; }
+      catch (e) { console.warn("tidlig 4K→HD", e); } finally { hdBusy = false; window.avHdBusy = false; }
     };
     for (const p of [P.A, P.B]) for (const ev of ["loadeddata", "canplay"]) p.v.addEventListener(ev, () => { clearTimeout(hdT); hdT = setTimeout(tryHD, 600); });
   }
@@ -7869,7 +7873,7 @@ const GhostCore = (() => {
         if (audio && audio.duration > 0.5) return await toMono16k(audio);
       }
     } catch (e) { console.warn("AAC-uttrekk feilet", e); }
-    if (file.size < 300 * 1048576) {
+    if (file.size < (window.avOneAtATime !== false && matchMedia("(pointer: coarse)").matches ? 40 : 300) * 1048576) {   // 1.10.26: ikke hele 4K-fila i minnet på mobil
       try {
         const buf = await file.arrayBuffer();
         const audio = await new Promise((res, rej) => { const p = audioCtx().decodeAudioData(buf, res, rej); if (p && p.catch) p.catch(rej); });
@@ -9104,7 +9108,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.25 · 29.11.2026";
+  const AV_VERSION = "1.10.26 · 29.11.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? "Version " : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
