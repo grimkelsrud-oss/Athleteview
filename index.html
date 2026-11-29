@@ -6133,11 +6133,11 @@ const GhostCore = (() => {
     let pc = null;
     for (const codec of ["avc1.42002a", "avc1.420028"]) for (const latencyMode of ["realtime", undefined]) {
       if (pc) break;
-      const c = { codec, width: W, height: H, bitrate: side > 1500 ? 12000000 : 6000000, bitrateMode: "variable", framerate: 30, avc: { format: "avc" } };
+      const c = { codec, width: W, height: H, bitrate: side > 1500 ? (GH.hdBitrate || 6000000) : 4000000, bitrateMode: "variable", framerate: 30, avc: { format: "avc" } };
       if (latencyMode) c.latencyMode = latencyMode;
       try { if ((await VideoEncoder.isConfigSupported(c)).supported) pc = { cfg: c, mux: "avc" }; } catch (e) {}
     }
-    if (!pc) { const q = await pickCodec(W, H); if (q) pc = { cfg: { ...q.cfg, bitrate: side > 1500 ? 12000000 : 6000000, framerate: 30, latencyMode: "realtime" }, mux: q.mux }; }
+    if (!pc) { const q = await pickCodec(W, H); if (q) pc = { cfg: { ...q.cfg, bitrate: side > 1500 ? (GH.hdBitrate || 6000000) : 4000000, framerate: 30, latencyMode: "realtime" }, mux: q.mux }; }
     if (!pc) throw new Error("ingen videokoder");
     const cfg = pc.cfg;
     // 1.9.62: samme videoelement for alle forsøk (iPhone har få videodekodere), og det ligger synlig i siden (strømsparing pauser skjulte videoer)
@@ -6179,6 +6179,7 @@ const GhostCore = (() => {
       }); } catch (e) { try { enc.close(); } catch (x) {} throw e; }
       await enc.flush(); if (err) throw err; try { enc.close(); } catch (e) {}
       if (!got) throw new Error(AVL ? "the video encoder gave no frames" : "videokoderen ga ingen bilder");
+      if (GH.hdMem !== false) try { v.onloadeddata = v.onerror = v.onended = null; v.pause(); v.removeAttribute("src"); v.load(); v.dataset.src = ""; } catch (e) {}   // 1.10.25: lukk 4K før pakking
       muxer.finalize();
       return { blob: new Blob([muxer.target.buffer], { type: "video/mp4" }), n, drop, W, H, rate };
     }
@@ -6197,6 +6198,7 @@ const GhostCore = (() => {
     // frigjør 4K-avspillerne mens det gjøres om, så bare én 4K-video dekodes om gangen
     let rate0 = 1; try { const q = +localStorage.getItem("av.hdRate"); if (q > 0) rate0 = Math.min(1, q * 2); } catch (e) {}   // 1.9.69: start nær farten som virket sist
     for (const p of todo) { p.hdVW = p.v.videoWidth; p.hdVH = p.v.videoHeight; p.hdT = p.v.currentTime; p.v.removeAttribute("src"); p.v.load(); }
+    if (GH.hdMem !== false) document.querySelectorAll("video.hero").forEach(h => { try { h.pause(); } catch (e) {} });   // 1.10.25
     const hv = Object.assign(document.createElement("video"), { muted: true, playsInline: true, preload: "auto" });
     hv.setAttribute("playsinline", ""); hv.setAttribute("muted", "");
     hv.style.cssText = "position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:0.02;pointer-events:none;z-index:-1";
@@ -6214,7 +6216,7 @@ const GhostCore = (() => {
         const file = new File([r.blob], p.name + " HD.mp4", { type: "video/mp4" });
         p.file = p.hdFile = file; if (p.fs) { try { p.fs.close(); } catch (e) {} p.fs = null; }
         p.origUrl = p.url; p.url = URL.createObjectURL(file);
-        await back(p);
+        if (GH.hdMem === false) await back(p);   // 1.10.25: avspillerne lastes først når alle er gjort om
       }
     } catch (e) {
       try { hv.removeAttribute("src"); hv.load(); hv.remove(); } catch (x) {}
@@ -6224,6 +6226,7 @@ const GhostCore = (() => {
       return false;
     }
     try { hv.removeAttribute("src"); hv.load(); hv.remove(); } catch (x) {}
+    if (GH.hdMem !== false) for (const p of todo) await back(p);
     st.recording = false; els.bar.hidden = true; els.stop.hidden = true; ui();
     GH.hdNote = `4K→HD ${((performance.now() - t0) / 1000).toFixed(1)} s (${frames} bilder, ${drops} tapt, fart ${GH.hdRate}${tries ? `, ${tries} omstart` : ""}${GH.hdErr ? `, 720p etter «${GH.hdErr}»` : ""})`;
     return true;
@@ -9101,7 +9104,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.24 · 29.11.2026";
+  const AV_VERSION = "1.10.25 · 29.11.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? "Version " : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
