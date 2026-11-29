@@ -5953,7 +5953,9 @@ const GhostCore = (() => {
     return new Promise(res => {
       const ac = new AbortController(), o = { signal: ac.signal };
       const info = $("#pickRun .prinfo"), info0 = info.textContent, cancel0 = $("#prCancel").textContent;
-      const end = v => { ac.abort(); dlg.hidden = true; dlg.style.zIndex = ""; info.textContent = info0; $("#prCancel").textContent = cancel0; document.body.classList.remove("zoomed"); res(v); };
+      const end = v => { ac.abort(); dlg.hidden = true; if (drawQ) { cancelAnimationFrame(drawQ); drawQ = 0; }
+        if (GH.pickFree !== false) setTimeout(() => { if (dlg.hidden) { cv.width = cv.height = 1; } for (const q of Object.values(shots)) if (q && q.img) { q.img.width = q.img.height = 1; q.img = null; } }, 0);   /* 1.10.23 */
+        dlg.style.zIndex = ""; info.textContent = info0; $("#prCancel").textContent = cancel0; document.body.classList.remove("zoomed"); res(v); };
       // berøring: ett trykk velger, dra flytter (når forstørret), to fingre knipe-zoomer, dobbelttrykk forstørrer
       const pts = new Map(); let gest = null, lastTap = 0, tapT = 0;
       const toImg = (cxs, cys) => { const r = cv.getBoundingClientRect(); return [((cxs - r.left) * map.dpr - map.ox) / map.sc, ((cys - r.top) * map.dpr - map.oy) / map.sc]; };
@@ -6225,6 +6227,19 @@ const GhostCore = (() => {
     st.recording = false; els.bar.hidden = true; els.stop.hidden = true; ui();
     GH.hdNote = `4K→HD ${((performance.now() - t0) / 1000).toFixed(1)} s (${frames} bilder, ${drops} tapt, fart ${GH.hdRate}${tries ? `, ${tries} omstart` : ""}${GH.hdErr ? `, 720p etter «${GH.hdErr}»` : ""})`;
     return true;
+  }
+  // 1.10.24: på mobil gjøres 4K om til HD med en gang begge videoene er lastet inn (mye mindre minne resten av veien)
+  if (GH.earlyHD !== false) {
+    let hdBusy = false, hdT = 0;
+    const tryHD = async () => {
+      if (hdBusy || st.recording || !both()) return;
+      if (!(matchMedia("(pointer: coarse)").matches || window.avForceHD)) return;
+      if (![P.A, P.B].some(p => Math.max(p.v.videoWidth, p.v.videoHeight) > 2000 && p.hdFile !== p.file)) return;
+      hdBusy = true; const t0 = performance.now();
+      try { pause(); if (await mobileHD()) { GH.hdEarly = true; say(AVL ? `The 4K videos are converted to HD for the phone (${((performance.now() - t0) / 1000).toFixed(0)} s). You can set the start now.` : `4K-videoene er gjort om til HD for mobilen (${((performance.now() - t0) / 1000).toFixed(0)} s). Nå kan du sette start.`); } }
+      catch (e) { console.warn("tidlig 4K→HD", e); } finally { hdBusy = false; }
+    };
+    for (const p of [P.A, P.B]) for (const ev of ["loadeddata", "canplay"]) p.v.addEventListener(ev, () => { clearTimeout(hdT); hdT = setTimeout(tryHD, 600); });
   }
   async function makeGhost0() {
     if (!both() || st.recording) return;
@@ -9086,7 +9101,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.22 · 29.11.2026";
+  const AV_VERSION = "1.10.24 · 29.11.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? "Version " : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
@@ -9803,6 +9818,39 @@ const GhostCore = (() => {
 </script>
 <style>video, .stage, .panel, #result, #sV { touch-action: pan-y; }</style>
 <script>
+/* 1.10.23 frigjor-patch.py: melding når Safari har startet siden på nytt (for lite minne) */
+(function () {
+  if (window.avCrashNote === false) return;
+  var KEY = "av.alive", ss; try { ss = window.sessionStorage; } catch (e) { return; }
+  if (!ss) return;
+  var EN = (document.documentElement.lang || "").indexOf("en") === 0;
+  function mark(step) { try { var o = JSON.parse(ss.getItem(KEY) || "null") || {}; o.step = step; o.t = Date.now(); o.v = (typeof AV_VERSION !== "undefined" ? AV_VERSION : ""); ss.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  window.avStep = mark;
+  var prev = null; try { prev = JSON.parse(ss.getItem(KEY) || "null"); ss.removeItem(KEY); } catch (e) {}
+  window.addEventListener("pagehide", function () { try { ss.removeItem(KEY); } catch (e) {} });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) try { ss.removeItem(KEY); } catch (er) {} });
+  ["vA", "vB", "sV"].forEach(function (id) { var v = document.getElementById(id); if (v) v.addEventListener("loadedmetadata", function () { mark(EN ? "videos loaded" : "videoene var lastet inn"); }); });
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("button, .chip, label") : null; if (!t) return;
+    var lab = (t.getAttribute("aria-label") || t.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (ss.getItem(KEY)) mark((EN ? "after pressing «" : "etter trykk på «") + lab + "»");
+  }, true);
+  if (prev && prev.t && Date.now() - prev.t < 30 * 60 * 1000) {
+    var show = function () {
+      var d = document.createElement("div"); d.setAttribute("role", "alert");
+      d.style.cssText = "position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#fff4d6;color:#3a2a00;border:1px solid #e0b400;border-radius:12px;padding:12px 40px 12px 14px;font:15px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25)";
+      d.textContent = EN ? "The browser restarted the page, probably because the phone ran out of memory (" + prev.step + "). Close other tabs and apps and try again; HD video uses much less memory than 4K."
+        : "Nettleseren startet siden på nytt, trolig fordi mobilen fikk for lite minne (" + prev.step + "). Lukk andre faner og apper og prøv igjen. HD-video bruker mye mindre minne enn 4K.";
+      var x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", EN ? "Close" : "Lukk");
+      x.style.cssText = "position:absolute;right:6px;top:4px;border:0;background:none;font:24px/1 sans-serif;color:#3a2a00;cursor:pointer;padding:6px";
+      x.onclick = function () { d.remove(); }; d.appendChild(x); document.body.appendChild(d);
+      window.avCrashPrev = prev;
+    };
+    if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
+  }
+})();
+</script>
+<script>
 /* 1.10.21 sidezoom-patch.py: knipe på en video forstørrer ikke hele siden (Safari viste videoen svart); i Dobbel åpnes appens egen forstørring */
 (function () {
   if (window.avVideoPinch === false) return;
@@ -9853,7 +9901,7 @@ const GhostCore = (() => {
   var M = new WeakMap();
   function draw(st) {
     var v = st.v, c = st.c, box = st.box; if (!box || !v.videoWidth) return;
-    var W = box.clientWidth, H = box.clientHeight, dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    var W = box.clientWidth, H = box.clientHeight, dpr = Math.min(matchMedia("(pointer: coarse)").matches ? 2 : 2.5, window.devicePixelRatio || 1);
     var cw = Math.max(1, Math.round(W * dpr)), ch = Math.max(1, Math.round(H * dpr));
     if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     var g = c.getContext("2d"), vw = v.videoWidth, vh = v.videoHeight, s = Math.min(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2, z = st.z;
@@ -9873,7 +9921,7 @@ const GhostCore = (() => {
   window.avZC = function (v, box, z, tx, ty) {
     var st = M.get(v);
     if (!box || !(z > 1.001)) {
-      if (st) { st.on = false; st.c.hidden = true; }
+      if (st) { st.on = false; st.c.hidden = true; st.c.width = st.c.height = 1; }   // 1.10.23: gi fra seg bildeminnet
       v.style.transform = ""; v.style.opacity = "";
       return;
     }
