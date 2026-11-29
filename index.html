@@ -4444,7 +4444,7 @@ const GhostCore = (() => {
       const b = document.createElement("button"); b.type = "button"; b.className = "linkbtn";
       b.style.cssText = "background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer";
       b.textContent = AVL ? "Listen for the name" : "Lytt etter navnet";
-      b.addEventListener("click", async () => { if (my !== p.hearRun || st.recording || window.avHdBusy) return; await hear(p, file, my); if (window.avAsrFree) window.avAsrFree(); });
+      b.addEventListener("click", async () => { if (my !== p.hearRun || st.recording || window.avHdBusy || window.avHearBusy) return; window.avHearBusy = true; try { await hear(p, file, my); } finally { window.avHearBusy = false; } if (GH.asrKeep === false && window.avAsrFree) window.avAsrFree(); });   // 1.10.28: beholdes til B
       p.rs.appendChild(b); return; }
     if (mob) { p.hearWait = { file, my }; runnerState(p, "listening", AVL ? "Listens for the name when both videos are chosen …" : "Lytter etter navnet når begge videoene er valgt …");
       if (P.A.file && P.B.file) hearQueued(); return; }
@@ -6257,6 +6257,8 @@ const GhostCore = (() => {
   }
   async function makeGhost0() {
     if (!both() || st.recording) return;
+    if (window.avHearBusy) { say(AVL ? "Wait until the name listening is finished." : "Vent til navnelyttingen er ferdig.", true); return; }
+    if (window.avAsrFree) window.avAsrFree();   // 1.10.28: talemodellen trengs ikke under analysen
     pause();
     const runners = await prepare(), lines = !!$("#withLines").checked, LINE_AGE = 3;
     if (!(window.VideoEncoder && window.VideoFrame && window.Mp4Muxer)) { say((AVL ? "Ghost video needs a newer browser (Safari 16.4+ or Chrome). Choose «Side by side» instead." : "Ghost-video krever en nyere nettleser (Safari 16.4+ eller Chrome). Velg «Side om side» i stedet."), true); return; }
@@ -9115,7 +9117,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.27 · 29.11.2026";
+  const AV_VERSION = "1.10.28 · 29.11.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? "Version " : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
