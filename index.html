@@ -2285,7 +2285,12 @@ body.zoomed { overflow: hidden; }
 #singleView.serangle #serCtl, #singleView.serangle #serOpt, #singleView.serangle #serRes, #singleView.serangle #serProg { display: none !important; }
 #singleView #serPick { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; cursor: pointer; touch-action: none; transform-origin: 0 0; }
 #singleView #serV { transform-origin: 0 0; }
-html { touch-action: manipulation; }   /* 1.10.40: ingen dobbelttrykk-zoom av hele siden (iPhone), rulling virker som før */   /* 1.10.40: zoom når du velger bilde for vinkler */
+html { touch-action: manipulation; }
+#singleView #serThumbs { flex: 1 1 100%; min-width: 0; max-width: 100%; display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; }   /* 1.10.45: alle bildene som små bilder */
+#singleView #serThumbs button { flex: 0 0 auto; width: 58px; height: 72px; padding: 0; border: 3px solid transparent; border-radius: 8px; background: #dfe4ea; position: relative; overflow: hidden; touch-action: manipulation; }
+#singleView #serThumbs button canvas { width: 100%; height: 100%; display: block; }
+#singleView #serThumbs button span { position: absolute; left: 3px; top: 1px; font-size: 11px; font-weight: 700; color: #14202b; }
+#singleView #serThumbs button[aria-pressed="true"] { border-color: #2fd16f; }   /* 1.10.40: ingen dobbelttrykk-zoom av hele siden (iPhone), rulling virker som før */   /* 1.10.40: zoom når du velger bilde for vinkler */
 #singleView:not(.sermode) #serCtl, #singleView:not(.sermode) #serProg, #singleView:not(.sermode) #serRes, #singleView:not(.sermode) #serOpt, #singleView:not(.sermode) #serHow, #singleView:not(.sermode) .seronly { display: none !important; }
 #singleView #serCtl { margin-top: 10px; }   /* 1.10.35: stegkort som «Sett samme startsted» i Dobbel */
 #singleView #serCtl .sstep { border-left: 4px solid var(--line); padding: 4px 0 4px 12px; margin: 0 0 12px; }
@@ -3454,6 +3459,7 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
       </div>
     </section>
     <div id="serRes" hidden>
+      <div id="serThumbs" hidden role="group" aria-label="Alle bildene i serien"></div>
       <div class="chips" role="group" aria-label="Zoom" id="serZoom" hidden>
         <button class="chip" type="button" data-spz="1" aria-pressed="true">1×</button>
         <button class="chip" type="button" data-spz="2" aria-pressed="false">2×</button>
@@ -8667,6 +8673,7 @@ const GhostCore = (() => {
     say((AVL ? "Stop on the frame you want to analyse, and tap «Analyse this frame»." : "Stopp på bildet du vil analysere, og trykk «Analyser dette bildet»."));
     ui(); for (const cb of S.onReady) try { cb(); } catch (e) {}
   });
+  els.v.addEventListener("durationchange", () => { const d = els.v.duration; if (S.ready && isFinite(d) && d > 0 && Math.abs(d - S.dur) > 0.01) { S.dur = d; els.scrub.max = d; } });   // 1.10.44
   els.v.addEventListener("error", () => say((AVL ? "The video cannot be played in this browser. Try another video, or Safari or Chrome." : "Videoen kan ikke spilles av i denne nettleseren. Prøv en annen video, eller Safari eller Chrome."), true));
   els.v.addEventListener("timeupdate", () => { if (!S.drag) els.scrub.value = els.v.currentTime; });
   els.v.addEventListener("play", ui); els.v.addEventListener("pause", ui);
@@ -9367,7 +9374,7 @@ const GhostCore = (() => {
     prog: $("#serProg"), bar: $("#serProg .bar i"), ptxt: $("#serPTxt"), stop: $("#serStop"),
     res: $("#serRes"), rv: $("#serV"), live: $("#serLive"), save: $("#serSave"), back: $("#serBack"),
     how: $("#serHow"), sHow: $("#sHow"), opt: $("#serOpt"), runner: $("#serRunner"),
-    ang0: $("#serAng0"), ang: $("#serAng"), angGo: $("#serAngGo"), pick: $("#serPick"), pzWrap: $("#serZoom"), rateWrap: $("#serRate"), pzs: [...document.querySelectorAll("[data-spz]")],
+    ang0: $("#serAng0"), ang: $("#serAng"), angGo: $("#serAngGo"), pick: $("#serPick"), thumbs: $("#serThumbs"), pzWrap: $("#serZoom"), rateWrap: $("#serRate"), pzs: [...document.querySelectorAll("[data-spz]")],
     st1: $("#serSt1"), st2: $("#serSt2"), endX: $("#serEndX"), ask: $("#serAsk"), badge: $("#serBadge"),
     gaps: [...document.querySelectorAll("[data-sgap]")], rates: [...document.querySelectorAll("[data-srate]")]
   };
@@ -9458,7 +9465,7 @@ const GhostCore = (() => {
   }
   function hideResult() {
     el.rv.pause(); el.rv.hidden = true; el.res.hidden = true; el.ctl.hidden = false; el.opt.hidden = R.mode !== "ser"; el.rv.removeAttribute("src");
-    if (R.url) { URL.revokeObjectURL(R.url); R.url = ""; } R.blob = null; R.sel = null; R.fromSeq = false;
+    if (R.url) { URL.revokeObjectURL(R.url); R.url = ""; } R.blob = null; R.sel = null; R.fromSeq = false; R.still = null; R.thumbs = null;
     if (R.picking) pickOn(false);
   }
   el.back.addEventListener("click", () => { hideResult(); E.showVideo(); E.els.clock.hidden = false; E.els.ctl.hidden = false; say(""); ui(); });
@@ -9889,6 +9896,12 @@ const GhostCore = (() => {
       // til slutt står hele serien stille i halvannet sekund (bilder uten bakgrunn ennå gjøres ferdige)
       { let any = false; for (const s of snaps) if (s.pend) { finishSnap(s, null, false); any = true; }
         if (any) { og.drawImage(await src.get(t0 + (NF - 1) * dt), 0, 0, OW, OH); pos[NO] = drawSnaps(NF - 1, 0); label(); } else pos[NO] = pos[NO - 1]; }
+      // 1.10.44: stillbilde av hele serien (siste bilde) til «Velg bilde for vinkler»: uavhengig av hvor videoavspilleren står (Safari)
+      // 1.10.45: små bilder av hvert utklipp (alle kan velges, også de kamerapanoreringen har tatt ut av bildet)
+      R.thumbs = snaps.map(s => { try { const c = Object.assign(document.createElement("canvas"), { width: 116, height: 144 }), g2 = c.getContext("2d"), src = s.cut;
+        if (src) { const sc = Math.min(116 / src.width, 144 / src.height) * 1.15; g2.drawImage(src, (116 - src.width * sc) / 2, (144 - src.height * sc) / 2, src.width * sc, src.height * sc); }
+        return c; } catch (e) { return null; } });
+      try { const sc = Math.min(1, 1600 / Math.max(OW, OH)); R.still = Object.assign(document.createElement("canvas"), { width: Math.round(OW * sc), height: Math.round(OH * sc) }); R.still.getContext("2d").drawImage(oc, 0, 0, R.still.width, R.still.height); } catch (e) { R.still = null; }
       for (let i = 0; i < HOLD && !err; i++) await frame(NO + i, 30);
       await enc.flush(); enc.close();
       if (err) throw err;
@@ -9927,7 +9940,8 @@ const GhostCore = (() => {
   // Etter analysen: trykk «Lag vinkelbilde», og trykk på et av bildene av løperen (røde ringer). Bildet hentes fra originalvideoen
   // i full kvalitet, Enkel finner løperen der bildet var, zoomer inn og tegner vinklene. «‹ Tilbake til seriebildene» går tilbake.
   function vidRect() { const W = el.rv.clientWidth || 1, H = el.rv.clientHeight || 1, sc = Math.min(W / R.sel.OW, H / R.sel.OH); return { sc, ox: (W - R.sel.OW * sc) / 2, oy: (H - R.sel.OH * sc) / 2 }; }
-  function pickFrame() { const i = Math.max(0, Math.round(el.rv.currentTime * 30)); return R.sel.pos[Math.min(i, R.sel.NO)] || new Float32Array(0); }
+  function pickFrame() { if (R.picking && R.still) return R.sel.pos[R.sel.NO] || new Float32Array(0);   // 1.10.44: stillbildet viser hele serien
+    const i = Math.max(0, Math.round(el.rv.currentTime * 30)); return R.sel.pos[Math.min(i, R.sel.NO)] || new Float32Array(0); }
   // 1.10.35: hele serien vises uten ringer; bildet du trykker på får en grønn ring, og «Lag vinkelbilde» lager vinkelbildet
   function pickDraw() {
     if (!R.picking || !R.sel) return;
@@ -9935,6 +9949,7 @@ const GhostCore = (() => {
       cw = el.pick.clientWidth || 1, ch = el.pick.clientHeight || 1, q = vidRect(), lz = 1 / PZ.z;
     if (el.pick.width !== Math.round(cw * d) || el.pick.height !== Math.round(ch * d)) { el.pick.width = Math.round(cw * d); el.pick.height = Math.round(ch * d); }
     const g = el.pick.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cw, ch);
+    if (R.still) { g.fillStyle = "#000"; g.fillRect(0, 0, cw, ch); g.imageSmoothingQuality = "high"; g.drawImage(R.still, q.ox, q.oy, R.sel.OW * q.sc, R.sel.OH * q.sc); }
     if (R.selIdx == null) return;
     const P = pickFrame();
     for (let i = 0; i < P.length; i += 4) { if (P[i] !== R.selIdx) continue;
@@ -9974,6 +9989,10 @@ const GhostCore = (() => {
   function pickOn(on) {
     R.picking = on; el.pick.hidden = !on; R.selIdx = null;
     pzReset(); el.pzWrap.hidden = !on; el.rateWrap.hidden = on; pickPts.clear();
+    el.thumbs.hidden = !(on && R.thumbs && R.thumbs.length); el.thumbs.textContent = "";
+    if (on && R.thumbs) R.thumbs.forEach((c, i) => { if (!c) return; const b = document.createElement("button"); b.type = "button"; b.dataset.si = i; b.setAttribute("aria-pressed", "false");
+      b.setAttribute("aria-label", T("Bilde ", "Image ") + (i + 1)); b.appendChild(c); const n = document.createElement("span"); n.textContent = i + 1; b.appendChild(n);
+      b.addEventListener("click", () => choose(i)); el.thumbs.appendChild(b); });
     if (on) unZoomPage();
     el.rv.controls = !on;   // 1.10.39: Safari legger ellers avspillingsknapper og mørk skygge over serien
     el.ang.innerHTML = on ? T("Avbryt", "Cancel") : `<span class="l-no">Velg bilde for vinkler</span><span class="l-en" lang="en">Pick image for angles</span>`;
@@ -9988,7 +10007,7 @@ const GhostCore = (() => {
     el.rv.pause();
     if (el.rv.duration) el.rv.currentTime = Math.max(0, el.rv.duration - 0.05);   // hele serien (slutten av videoen)
     pickOn(true);
-    say(T("Trykk på bildet av løperen du vil ha vinkler på. Zoom med 2×/3× eller klyp, og dra for å flytte. Det valgte bildet får en grønn ring. Trykk så «Lag vinkelbilde».", "Tap the image of the skier you want the angles of. Zoom with 2×/3× or pinch, and drag to move. The chosen image gets a green ring. Then tap «Make angle image»."));
+    say(T("Trykk på bildet av løperen du vil ha vinkler på, i videobildet eller i raden med små bilder under. Zoom med 2×/3× eller klyp, og dra for å flytte. Det valgte bildet får en grønn ring. Trykk så «Lag vinkelbilde».", "Tap the image of the skier you want the angles of, in the video frame or in the row of small images below. Zoom with 2×/3× or pinch, and drag to move. The chosen image gets a green ring. Then tap «Make angle image»."));
   });
   const pickPts = new Map();
   function pickAt(clientX, clientY) {
@@ -9998,7 +10017,11 @@ const GhostCore = (() => {
     for (let i = 0; i < P.length; i += 4) { const dd = Math.hypot(q.ox + P[i + 1] * q.sc - x, q.oy + P[i + 2] * q.sc - y);
       if (dd < Math.max(34 / PZ.z, P[i + 3] * q.sc * 1.6) && dd < bd) { bd = dd; best = P[i]; } }   // 1.10.43: romsligere, nærmeste vinner
     if (best < 0) { say(T("Trykk midt på et av bildene av løperen. Zoom inn (2×, 3× eller klyp) for å treffe lettere.", "Tap the middle of one of the images of the skier. Zoom in (2×, 3× or pinch) to hit it more easily.")); return; }
+    choose(best);
+  }
+  function choose(best) {   // 1.10.45: felles for trykk på bildet og på de små bildene
     R.selIdx = best; el.angGo.disabled = false; pickDraw();
+    for (const b of el.thumbs.children) { const on = Number(b.dataset.si) === best; b.setAttribute("aria-pressed", String(on)); if (on) try { b.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {} }
     ask(T("Bilde valgt. Trykk «Lag vinkelbilde»", "Image chosen. Tap «Make angle image»"), true);
     say(T("Bildet er valgt (grønn ring). Trykk «Lag vinkelbilde», eller trykk på et annet bilde.", "The image is chosen (green ring). Tap «Make angle image», or tap another image."));
   }
@@ -10080,7 +10103,10 @@ const GhostCore = (() => {
     if (window.avShareFirst() && navigator.canShare && navigator.canShare({ files: [file] })) {
       say(T("Velg «Lagre video» i menyen for å legge den i bilderullen.", "Choose «Save Video» in the menu to put it in the camera roll."));
       try { await navigator.share({ files: [file] }); say(T("Ferdig.", "Done.")); return; }
-      catch (e) { if (e.name === "AbortError") { say(T("Lagring avbrutt.", "Saving cancelled.")); return; } }
+      catch (e) { if (e.name === "AbortError") { say(T("Lagring avbrutt.", "Saving cancelled.")); return; }
+        console.warn("seriebilder: deling", e); R.shareErr = (e && e.name || "") + " " + (e && e.message || "");   // 1.10.44: vises under
+        const a = document.createElement("a"); a.href = R.url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+        say(T(`Delingsmenyen kunne ikke åpnes (${e && e.name || "feil"}), så videoen ble lastet ned i stedet. Du finner den i Filer › Nedlastinger, og kan lagre den i Bilder derfra. Trykk gjerne «Lagre video» én gang til.`, `The share menu could not open (${e && e.name || "error"}), so the video was downloaded instead. Find it in Files › Downloads.`), true); return; }
     }
     { const r = await window.avSavePick(blob, filename, "video/mp4", "mp4", "Video");
       if (r === "abort") { say(T("Lagring avbrutt.", "Saving cancelled.")); return; }
@@ -10129,14 +10155,14 @@ const GhostCore = (() => {
       const txt = `Bredde-sjekk (${tag}): side ${docW} px, ramme ${vw} px (${document.documentElement.clientWidth}), skjerm ${SW} px, synlig ${vv ? Math.round(vv.width) + " px fra " + Math.round(vv.offsetLeft) : "?"}, zoom ${vs.toFixed(2)}, dpr ${window.devicePixelRatio || 1}, ${inFrame ? "i ramme" : "egen side"}` + (out.length ? ". Krever bredde: " + out.map(a => nm(a.e) + " " + Math.round(a.m) + " px").join(", ") : ". Ingen enkeltdel krever bredden.");
       console.warn(txt);
       try { (window.avWideLog || []).push({ tag: "scan " + tag, txt }); } catch (e) {}
-      if (window.avWideShow) {   // 1.10.43: vises ikke lenger (Sølve), bare i analysedata/konsoll; window.avWideShow = true viser den
+      if (window.avWideShow || /[?&]bredde=1/.test(location.search)) {   // 1.10.44: athleteview.no/?bredde=1 viser linjen   // 1.10.43: vises ikke lenger (Sølve), bare i analysedata/konsoll; window.avWideShow = true viser den
         let box = document.getElementById("serWideNote");
         if (!box) { box = Object.assign(document.createElement("p"), { id: "serWideNote" }); box.style.cssText = "font-size:12px;line-height:1.35;color:#8a4b00;background:#fff4e0;border-radius:8px;padding:6px 8px;margin:8px 0;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box"; E.els.msg.after(box); }
         box.textContent = txt; }
     } catch (e) {}
   }
   window.avWideScan = wideScan;
-  E.onReady && E.onReady(() => setTimeout(() => wideScan("video lastet"), 800));
+  E.onReady && E.onReady(() => { unZoomPage(); setTimeout(() => wideScan("video lastet"), 800); setTimeout(() => wideScan("video lastet +3 s"), 3000); });
   E.onResult(() => setTimeout(() => wideScan("vinkelbilde"), 600));
   setTimeout(() => wideScan("åpnet"), 1500);
 
@@ -10174,7 +10200,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.43 · 01.12.2026";
+  const AV_VERSION = "1.10.45 · 01.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? "Version " : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
