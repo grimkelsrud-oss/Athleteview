@@ -18,7 +18,7 @@ window.avSavePick = async function (blob, filename, mime, ext, desc) {   // 1.10
     var w = await h.createWritable(); await w.write(blob); await w.close(); return h.name || true; }
   catch (e) { return e && e.name === "AbortError" ? "abort" : false; } };</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no">
 <meta name="description" content="Sammenlign to alpinløpere side om side. Velg to videoer, synk startpunktet og lagre som én video.">
 <meta name="theme-color" content="#14202b">
 <style>
@@ -9989,8 +9989,9 @@ const GhostCore = (() => {
   function pickOn(on) {
     R.picking = on; el.pick.hidden = !on; R.selIdx = null;
     pzReset(); el.pzWrap.hidden = !on; el.rateWrap.hidden = on; pickPts.clear();
-    el.thumbs.hidden = !(on && R.thumbs && R.thumbs.length); el.thumbs.textContent = "";
-    if (on && R.thumbs) R.thumbs.forEach((c, i) => { if (!c) return; const b = document.createElement("button"); b.type = "button"; b.dataset.si = i; b.setAttribute("aria-pressed", "false");
+    el.thumbs.hidden = true; el.thumbs.textContent = "";   // 1.10.46: raden med små bilder er tatt bort (Sølve: forstyrrer), window.avSerThumbs = true viser den
+    if (on && R.thumbs && window.avSerThumbs === true) el.thumbs.hidden = false;
+    if (on && R.thumbs && window.avSerThumbs === true) R.thumbs.forEach((c, i) => { if (!c) return; const b = document.createElement("button"); b.type = "button"; b.dataset.si = i; b.setAttribute("aria-pressed", "false");
       b.setAttribute("aria-label", T("Bilde ", "Image ") + (i + 1)); b.appendChild(c); const n = document.createElement("span"); n.textContent = i + 1; b.appendChild(n);
       b.addEventListener("click", () => choose(i)); el.thumbs.appendChild(b); });
     if (on) unZoomPage();
@@ -10007,7 +10008,7 @@ const GhostCore = (() => {
     el.rv.pause();
     if (el.rv.duration) el.rv.currentTime = Math.max(0, el.rv.duration - 0.05);   // hele serien (slutten av videoen)
     pickOn(true);
-    say(T("Trykk på bildet av løperen du vil ha vinkler på, i videobildet eller i raden med små bilder under. Zoom med 2×/3× eller klyp, og dra for å flytte. Det valgte bildet får en grønn ring. Trykk så «Lag vinkelbilde».", "Tap the image of the skier you want the angles of, in the video frame or in the row of small images below. Zoom with 2×/3× or pinch, and drag to move. The chosen image gets a green ring. Then tap «Make angle image»."));
+    say(T("Trykk på bildet av løperen du vil ha vinkler på, Zoom med 2×/3× eller klyp, og dra for å flytte. Det valgte bildet får en grønn ring. Trykk så «Lag vinkelbilde».", "Tap the image of the skier you want the angles of, Zoom with 2×/3× or pinch, and drag to move. The chosen image gets a green ring. Then tap «Make angle image»."));
   });
   const pickPts = new Map();
   function pickAt(clientX, clientY) {
@@ -10134,25 +10135,25 @@ const GhostCore = (() => {
       if (docW <= SW + 2 && vw <= SW + 2 && vs < 1.02) return;
       const out = [];
       if (vw > SW + 2 || docW > SW + 2) {
-        const all = [...document.body.querySelectorAll("*")].filter(e => e.offsetParent !== null && e.offsetWidth > 40);
-        for (const e of all) {
-          const cs = getComputedStyle(e); if (cs.position === "fixed" || cs.display === "inline" || cs.display === "contents") continue;
-          const stretch = /^(block|flex|grid|list-item|flow-root)$/.test(cs.display) && cs.position !== "absolute" && cs.float === "none";
-          const ow = e.getBoundingClientRect().width;
-          const w0 = e.style.width, mw = e.style.maxWidth; e.style.maxWidth = "none"; e.style.width = "min-content";
-          let m = e.getBoundingClientRect().width; e.style.width = w0; e.style.maxWidth = mw;
-          const pw = e.parentElement ? e.parentElement.clientWidth : 0;
-          if (!stretch && !(pw && Math.abs(ow - pw) < 2)) m = Math.max(m, ow);   // (fyller bare forelderen, f.eks. video med width 100 %: ikke årsak)   // fast bredde (knapper, felt, inline-block): bredden den har
-          if (m > SW - 8) out.push({ e, m });
-        }
-        // bare de innerste (ingen av barna er selv på lista)
-        const inner = out.filter(a => !out.some(b => b !== a && a.e.contains(b.e)));
-        out.length = 0; for (const a of inner.sort((x, y) => y.m - x.m).slice(0, 4)) out.push(a);
+        // 1.10.46: siden legges ut i skjermens bredde et øyeblikk; det som da stikker ut, er årsaken (også faste elementer)
+        const H = document.documentElement, B = document.body, hs = H.getAttribute("style"), bs = B.getAttribute("style");
+        H.style.width = SW + "px"; H.style.maxWidth = SW + "px"; H.style.overflow = "visible"; B.style.overflow = "visible"; B.style.maxWidth = SW + "px";
+        try {
+          const hits = [];
+          for (const e of B.querySelectorAll("*")) {
+            if (e.id === "serWideNote" || e.ownerSVGElement) continue;
+            const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+            if (r.right > SW + 1 || r.left < -1) hits.push({ e, r });
+          }
+          const inner = hits.filter(x => !hits.some(y => y !== x && x.e.contains(y.e)));
+          for (const x of inner.slice(0, 5)) { const cs = getComputedStyle(x.e); out.push({ e: x.e, m: x.r.right, txt: `${Math.round(x.r.left)}–${Math.round(x.r.right)}${cs.position !== "static" ? " " + cs.position : ""}${cs.whiteSpace !== "normal" ? " " + cs.whiteSpace : ""}` }); }
+        } finally { if (hs == null) H.removeAttribute("style"); else H.setAttribute("style", hs); if (bs == null) B.removeAttribute("style"); else B.setAttribute("style", bs); }
       }
       const nm = e => (e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/)[0] : "")) + (e.parentElement && e.parentElement.id ? " i #" + e.parentElement.id : "");
       let inFrame = false; try { inFrame = window !== window.top; } catch (e) { inFrame = true; }
       const vv = window.visualViewport;
-      const txt = `Bredde-sjekk (${tag}): side ${docW} px, ramme ${vw} px (${document.documentElement.clientWidth}), skjerm ${SW} px, synlig ${vv ? Math.round(vv.width) + " px fra " + Math.round(vv.offsetLeft) : "?"}, zoom ${vs.toFixed(2)}, dpr ${window.devicePixelRatio || 1}, ${inFrame ? "i ramme" : "egen side"}` + (out.length ? ". Krever bredde: " + out.map(a => nm(a.e) + " " + Math.round(a.m) + " px").join(", ") : ". Ingen enkeltdel krever bredden.");
+      const why = out.length ? "Stikker ut: " + out.map(a => nm(a.e) + " " + a.txt).join(", ") + ". " : "Ingenting stikker ut i skjermbredden. ";
+      const txt = why + `Bredde-sjekk (${tag}): side ${docW} px, ramme ${vw} px (${document.documentElement.clientWidth}), skjerm ${SW} px, synlig ${vv ? Math.round(vv.width) + " px fra " + Math.round(vv.offsetLeft) : "?"}, zoom ${vs.toFixed(2)}, dpr ${window.devicePixelRatio || 1}, ${inFrame ? "i ramme" : "egen side"}` + "";
       console.warn(txt);
       try { (window.avWideLog || []).push({ tag: "scan " + tag, txt }); } catch (e) {}
       if (window.avWideShow || /[?&]bredde=1/.test(location.search)) {   // 1.10.44: athleteview.no/?bredde=1 viser linjen   // 1.10.43: vises ikke lenger (Sølve), bare i analysedata/konsoll; window.avWideShow = true viser den
@@ -10200,7 +10201,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.45 · 01.12.2026";
+  const AV_VERSION = "1.10.46 · 01.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? "Version " : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
