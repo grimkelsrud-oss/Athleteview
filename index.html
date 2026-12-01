@@ -2279,6 +2279,53 @@ body.zoomed { overflow: hidden; }
   .panel:hover .hud button { background: rgba(0,0,0,.75); }
 }
 /* ---- Enkel: vinkelanalyse av ett bilde ---- */
+/* 1.10.31 ser-patch.py: Enkel har to tjenester, Vinkelanalyse og Seriebilder */
+#singleView .smodes { display: none !important; }   /* 1.10.34: én tjeneste */
+#singleView.sermode #sAnalyze, #singleView.sermode:not(.serangle) #sCtl2, #singleView.sermode:not(.serangle) #sResult, #singleView.sermode #sPick small:not(.seronly) { display: none !important; }
+#singleView.serangle #serCtl, #singleView.serangle #serOpt, #singleView.serangle #serRes, #singleView.serangle #serProg { display: none !important; }
+#singleView #serPick { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; cursor: pointer; touch-action: none; transform-origin: 0 0; }
+#singleView #serV { transform-origin: 0 0; }
+html { touch-action: manipulation; }   /* 1.10.40: ingen dobbelttrykk-zoom av hele siden (iPhone), rulling virker som før */   /* 1.10.40: zoom når du velger bilde for vinkler */
+#singleView:not(.sermode) #serCtl, #singleView:not(.sermode) #serProg, #singleView:not(.sermode) #serRes, #singleView:not(.sermode) #serOpt, #singleView:not(.sermode) #serHow, #singleView:not(.sermode) .seronly { display: none !important; }
+#singleView #serCtl { margin-top: 10px; }   /* 1.10.35: stegkort som «Sett samme startsted» i Dobbel */
+#singleView #serCtl .sstep { border-left: 4px solid var(--line); padding: 4px 0 4px 12px; margin: 0 0 12px; }
+#singleView #serCtl .sstep:last-child { margin-bottom: 0; }
+#singleView #serCtl .sstep.done { border-left-color: #1f9d55; }
+#singleView #serCtl .sstep.next { border-left-color: var(--blue); }
+#singleView #serCtl .sst { margin: 0 0 4px; }
+#singleView #serCtl .ssd { margin: 0 0 8px; }
+#singleView #serCtl .ssalt { margin: 10px 0 0; font-size: .92rem; color: var(--muted); }
+#singleView #serCtl .ssalt .btn { min-height: 38px; padding: 4px 12px; font-size: .9rem; margin: 0 4px; }
+#singleView #serCtl .ssok:empty { display: none; }
+#singleView #serGo.go { box-shadow: 0 0 0 3px rgba(31,157,85,.45); }
+#singleView.sermode #sMsg { order: 0; }
+#singleView #serProg { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 7; background: rgba(20,22,26,.9); color: #fff; border-radius: 10px; padding: 10px 12px; pointer-events: auto; }
+#singleView #serProg .serrow { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 8px; }
+#singleView #serProg .btn { min-height: 38px; padding: 4px 12px; font-size: .9rem; }
+#singleView #serPTxt { font-size: .95rem; overflow-wrap: anywhere; }
+#singleView .serask { position: absolute; left: 10px; right: 10px; margin: 0 auto; top: 40px; z-index: 7; width: fit-content; max-width: calc(100% - 20px); box-sizing: border-box; background: var(--blue); color: #fff; font-weight: 700; font-size: .95rem; line-height: 1.3; text-align: center; padding: 8px 14px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; }
+#singleView .serask.ok { background: #1f9d55; }
+#singleView .serbadge { position: absolute; left: 8px; bottom: 8px; z-index: 3; background: #1f9d55; color: #fff; font-size: .8rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; pointer-events: none; }
+#singleView #serRes { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+#singleView #serV, #singleView #serLive { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; z-index: 4; }
+#singleView #serV { object-fit: contain; }
+#singleView.serbusy .sstage { pointer-events: none; }
+#singleView #serOpt .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+#singleView #serOpt label { display: block; margin: 0 0 4px; }
+#singleView #serOpt .ssrow { margin-top: 10px; }
+#singleView #serOpt input { width: 100%; box-sizing: border-box; }
+/* 1.10.39: iPhone gjorde siden bredere enn skjermen: ingenting i Enkel får bestemme bredden ut over skjermen */
+@media (max-width: 767px) {
+  #singleView { grid-template-columns: minmax(0, 1fr); }
+  #singleView > *, #singleView .card, #singleView section, #singleView .sstep, #singleView #serRes, #singleView #sCtl2, #singleView #sCtl { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  #singleView .sstage { width: 100%; max-width: 100%; contain: inline-size; }
+  #singleView .sstage > * { max-width: 100%; }
+  #singleView #serOpt input { min-width: 0; max-width: 100%; }
+  #singleView #serRes .btn, #singleView #sCtl2 .btn, #singleView #serCtl .btn, #singleView .ssalt .btn { white-space: normal; max-width: 100%; }
+  #singleView .serask, #singleView #serPTxt, #singleView #sHint { white-space: normal; overflow-wrap: anywhere; }
+  #singleView .shint { left: 8px; right: 8px; margin: 0 auto; width: fit-content; transform: none; }   /* 1.10.42: sentrert uten translateX, som .serask */
+}
+
 #singleView .sstage { position: relative; background: var(--screen); border-radius: 10px; overflow: hidden; height: min(62svh, 620px); min-height: 280px; display: grid; }
 #singleView .sstage { touch-action: none; user-select: none; -webkit-user-select: none; }
 #singleView .sstage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; transform-origin: 0 0; pointer-events: none; }
@@ -2537,7 +2584,7 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
         <p>For løpere, foreldre, trenere og lag. Dobbel og Enkel fungerer på mobil, nettbrett og PC. Volum er laget for trenere og lag som filmer mange løpere, og brukes fra PC.</p>
       </div></details>
       <details><summary>Hva er de tre fanene?</summary><div class="faqa">
-        <ul><li><strong>Dobbel:</strong> to videoer av to løpere (eller samme løper to ganger) i samme løype, spilt av synkront. Du kan lage en analysevideo side om side, som ghost eller som ghost med linjer.</li><li><strong>Enkel:</strong> én video av én løper. Stopp på et bilde, og Athleteview tegner vinklene i kroppen.</li><li><strong>Volum:</strong> navngi mange videoer automatisk ut fra navnet du sier ved start av opptaket, og lag zoomede kopier som følger løperen.</li></ul>
+        <ul><li><strong>Dobbel:</strong> to videoer av to løpere (eller samme løper to ganger) i samme løype, spilt av synkront. Du kan lage en analysevideo side om side, som ghost eller som ghost med linjer.</li><li><strong>Enkel:</strong> én video av én løper. Seriebilder: løperen vises gjentatt langs løypa, fra startpunktet til løypa er ferdig. Fra serien, eller rett fra videoen, kan du lage et vinkelbilde der Athleteview tegner vinklene i kroppen.</li><li><strong>Volum:</strong> navngi mange videoer automatisk ut fra navnet du sier ved start av opptaket, og lag zoomede kopier som følger løperen.</li></ul>
       </div></details>
       <details><summary>Må jeg installere en app?</summary><div class="faqa">
         <p>Nei. Åpne athleteview.no i nettleseren. På iPhone kan du legge siden til på Hjem-skjermen via Del-knappen › «Legg til på Hjem-skjerm», så åpnes den som en app.</p>
@@ -2616,12 +2663,12 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
       </div></details>
     </section>
     <section class="faqsec">
-      <h3>Enkel: vinkler på én løper</h3>
+      <h3>Enkel: seriebilder og vinkelbilde</h3>
       <details><summary>Hva gjør Enkel?</summary><div class="faqa">
-        <p>Enkel analyserer ett bilde/et valgt punkt fra en video av én løper. Athleteview finner løperen og leddene, og tegner vinklene i svingen.</p>
+        <p>Enkel lager seriebilder av én løper: Athleteview viser løperen gjentatt langs løypa i en video. Fra seriebildene, eller rett fra videoen, kan du lage et vinkelbilde: Athleteview finner løperen og leddene i ett bilde, og tegner vinklene i svingen.</p>
       </div></details>
-      <details><summary>Hvordan bruker jeg Enkel?</summary><div class="faqa">
-        <ol><li>Velg en video av én løper, helst filmet forfra eller bakfra i en sving du velger.</li><li>Stopp videoen på bildet du vil se på, med pilknappene eller ved å dra i tidslinjen. Bruk 1×, 2× eller 3× for å zoome inn.</li><li>Trykk «Analyser dette bildet». Athleteview finner løperen og leddene og tegner vinklene.</li><li>Sjekk punktene. Sitter et punkt feil, drar du det på plass. Vinklene oppdateres med en gang.</li><li>Lagre bildet med vinklene til bilderullen eller en mappe.</li></ol>
+      <details><summary>Hvordan lager jeg et vinkelbilde?</summary><div class="faqa">
+        <ol><li>Lag seriebilder, trykk «Velg bilde for vinkler», trykk på et av bildene av løperen (det får en grønn ring; zoom med 2×, 3× eller klyp for å treffe lettere), og trykk «Lag vinkelbilde». Vil du bare ha vinkler, stopper du videoen på bildet du vil se på, zoomer inn med 1×, 2× eller 3× eller trykker på løperen, og trykker «Lag vinkelbilde» uten å analysere videoen først.</li><li>Athleteview henter bildet fra videoen, zoomer inn på løperen, finner leddene og tegner vinklene.</li><li>Sjekk punktene. Sitter et punkt feil, drar du det på plass. Vinklene oppdateres med en gang.</li><li>Trykk «Lagre vinkelbilde» for å lagre bildet med vinklene til bilderullen eller en mappe.</li><li>«‹ Tilbake til seriebildene» tar deg tilbake til seriebildene, så du kan lagre videoen eller lage flere vinkelbilder.</li></ol>
       </div></details>
       <details><summary>Hvilke vinkler måles?</summary><div class="faqa">
         <p>Legg, overkropp og skuldre måles mot det vannrette i bildet. «Overkropp mot legg» måles mellom kroppsdelene og påvirkes ikke av hvordan telefonen holdes.</p>
@@ -2634,6 +2681,15 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
       </div></details>
       <details><summary>Kan jeg skrive navnet på løperen?</summary><div class="faqa">
         <p>Ja, feltet «Løper» er valgfritt. Navnet kommer med på bildet du lagrer.</p>
+      </div></details>
+      <details><summary>Hva er Seriebilder?</summary><div class="faqa">
+        <p>Seriebilder er tjenesten i Enkel. Athleteview følger løperen gjennom løypa og legger igjen et bilde av løperen omtrent hver kroppslengde, slik at du ser hele linjen og kroppsposisjonen sving for sving i én video. Bildene blir liggende der løperen var i løypa, også når kameraet panorerer.</p>
+      </div></details>
+      <details><summary>Hvordan lager jeg seriebilder?</summary><div class="faqa">
+        <ol><li>Velg Enkel, og velg en video av én løper.</li><li>Dra til startpunktet og trykk på løperen (zoom inn med 2×, 3× eller to fingre hvis løperen er liten). Steg 1 blir grønt, og Athleteview følger akkurat denne løperen. «Sett slutt» er valgfritt.</li><li>Velg avstand mellom bildene: tett, middels eller glissen.</li><li>Trykk «Analyser videoen» og vent til fremdriften er ferdig (gjerne ½–2 minutter).</li><li>Spill av i 1×, ½× eller ¼×, og trykk «Lagre video».</li><li>Vil du se vinklene i et av bildene, trykker du «Velg bilde for vinkler», trykker på bildet og trykker «Lag vinkelbilde».</li></ol>
+      </div></details>
+      <details><summary>Hvilke videoer gir best seriebilder?</summary><div class="faqa">
+        <p>Video fra stativ, eller med rolig panorering, der løperen er med i bildet hele veien og ikke er for liten. Mye zoom, raske sveip og risting gjør det vanskeligere å plassere bildene riktig. Videoen går til sluttpunktet du har satt, eller til videoen er slutt. Forsvinner løperen en stund, leter Athleteview etter løperen igjen.</p>
       </div></details>
     </section>
     <section class="faqsec">
@@ -2818,7 +2874,7 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
         <p>For athletes, parents, coaches and teams. Double and Single work on mobile, tablet and PC. Volume is made for coaches and teams who film many athletes, and is used on a PC.</p>
       </div></details>
       <details><summary>What are the three tabs?</summary><div class="faqa">
-        <ul><li><strong>Double:</strong> two videos of two skiers (or the same skier twice) on the same course, played back in sync. You can make an analysis video side by side, as a ghost or as a ghost with lines.</li><li><strong>Single:</strong> one video of one skier. Stop on a frame, and Athleteview draws the body angles.</li><li><strong>Volume:</strong> name many videos automatically from the name you say at the start of the recording, and make zoomed copies that follow the skier.</li></ul>
+        <ul><li><strong>Double:</strong> two videos of two skiers (or the same skier twice) on the same course, played back in sync. You can make an analysis video side by side, as a ghost or as a ghost with lines.</li><li><strong>Single:</strong> one video of one skier. Sequence: the skier is shown repeatedly along the course, from the start point to the end of the course. From the sequence, or straight from the video, you can make an angle image where Athleteview draws the body angles.</li><li><strong>Volume:</strong> name many videos automatically from the name you say at the start of the recording, and make zoomed copies that follow the skier.</li></ul>
       </div></details>
       <details><summary>Do I need to install an app?</summary><div class="faqa">
         <p>No. Open athleteview.no in your browser. On iPhone you can add the page to your Home Screen via the Share button › «Add to Home Screen», and it opens like an app.</p>
@@ -2897,12 +2953,12 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
       </div></details>
     </section>
     <section class="faqsec">
-      <h3>Single: angles on one skier</h3>
+      <h3>Single: sequence and angle image</h3>
       <details><summary>What does Single do?</summary><div class="faqa">
-        <p>Single analyses one frame/a chosen point from a video of one skier. Athleteview finds the skier and the joints, and draws the angles in the turn.</p>
+        <p>Single makes a sequence of one skier: Athleteview shows the skier repeatedly along the course in a video. From the sequence, or straight from the video, you can make an angle image: Athleteview finds the skier and the joints in one frame, and draws the angles in the turn.</p>
       </div></details>
-      <details><summary>How do I use Single?</summary><div class="faqa">
-        <ol><li>Choose a video of one skier, preferably filmed from the front or from behind in a turn you choose.</li><li>Stop the video on the frame you want to look at, with the arrow buttons or by dragging the timeline. Use 1×, 2× or 3× to zoom in.</li><li>Tap «Analyse this frame». Athleteview finds the skier and the joints and draws the angles.</li><li>Check the points. If a point is wrong, drag it into place. The angles update straight away.</li><li>Save the image with the angles to the camera roll or a folder.</li></ol>
+      <details><summary>How do I make an angle image?</summary><div class="faqa">
+        <ol><li>Make a sequence, tap «Pick image for angles», tap one of the images of the skier (it gets a green ring; zoom with 2×, 3× or pinch to hit it more easily), and tap «Make angle image». If you only want angles, stop the video on the frame you want to look at, zoom in with 1×, 2× or 3× or tap the skier, and tap «Make angle image» without analysing the video first.</li><li>Athleteview takes the frame from the video, zooms in on the skier, finds the joints and draws the angles.</li><li>Check the points. If a point is wrong, drag it into place. The angles update straight away.</li><li>Tap «Save angle image» to save the image with the angles to the camera roll or a folder.</li><li>«‹ Back to the sequence» takes you back to the sequence, so you can save the video or make more angle images.</li></ol>
       </div></details>
       <details><summary>Which angles are measured?</summary><div class="faqa">
         <p>Leg, upper body and shoulders are measured against the horizontal in the image. «Upper body vs leg» is measured between the body parts and is not affected by how the phone is held.</p>
@@ -2915,6 +2971,15 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
       </div></details>
       <details><summary>Can I enter the skier's name?</summary><div class="faqa">
         <p>Yes, the «Skier» field is optional. The name is included on the image you save.</p>
+      </div></details>
+      <details><summary>What is Sequence?</summary><div class="faqa">
+        <p>Sequence is the service in Single. Athleteview follows the skier through the course and leaves an image of the skier about every body length, so you see the whole line and the body position turn by turn in one video. The images stay where the skier was on the course, also when the camera pans.</p>
+      </div></details>
+      <details><summary>How do I make a sequence?</summary><div class="faqa">
+        <ol><li>Choose Single, and choose a video of one skier.</li><li>Go to the start point and tap the skier (zoom in with 2×, 3× or two fingers if the skier is small). Step 1 turns green, and Athleteview follows exactly this skier. «Set end» is optional.</li><li>Choose the spacing between the images: close, medium or wide.</li><li>Tap «Analyse the video» and wait until the progress is done (usually ½–2 minutes).</li><li>Play it at 1×, ½× or ¼×, and tap «Save video».</li><li>To see the angles in one of the images, tap «Pick image for angles», tap the image and tap «Make angle image».</li></ol>
+      </div></details>
+      <details><summary>Which videos give the best sequences?</summary><div class="faqa">
+        <p>Video from a tripod, or with a steady pan, where the skier stays in the frame all the way and is not too small. Lots of zoom, fast sweeps and shaking make it harder to place the images correctly. The video runs to the end point you set, or to the end of the video. If the skier disappears for a while, Athleteview looks for the skier again.</p>
       </div></details>
     </section>
     <section class="faqsec">
@@ -3314,6 +3379,10 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
   </div>
 
   <div class="view" id="singleView" hidden>
+  <div class="smodes chips" role="group" aria-label="Tjeneste i Enkel">
+    <button class="chip" type="button" data-smode="angle" aria-pressed="true"><span class="l-no">Vinkelanalyse</span><span class="l-en" lang="en">Angle analysis</span></button>
+    <button class="chip" type="button" data-smode="ser" aria-pressed="false"><span class="l-no">Seriebilder</span><span class="l-en" lang="en">Sequence</span></button>
+  </div>
   <div class="main">
     <div class="sstage" id="sStage">
       <video id="sV" playsinline muted preload="auto"></video>
@@ -3321,9 +3390,19 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
         <span class="big">1</span>
         <span class="t-mob">Velg video fra kamerarullen</span><span class="t-pc">Velg video fra mappe</span>
         <small>Én løper, vinkler i svingen</small>
+        <small class="seronly"><span class="l-no">Én løper, filmet gjennom løypa</span><span class="l-en" lang="en">One skier, filmed through the course</span></small>
         <input type="file" id="sFile" accept="video/*">
       </label>
       <canvas id="sCanvas" hidden></canvas>
+      <canvas id="serLive" hidden aria-hidden="true"></canvas>
+      <video id="serV" playsinline muted loop controls hidden></video>
+      <canvas id="serPick" hidden></canvas>
+      <span class="serbadge" id="serBadge" hidden></span>
+      <div class="serask" id="serAsk" hidden role="status"></div>
+      <div id="serProg" hidden role="status">
+        <div class="bar"><i></i></div>
+        <div class="serrow"><span id="serPTxt"></span><button class="btn" id="serStop" type="button"><span class="l-no">Avbryt</span><span class="l-en" lang="en">Cancel</span></button></div>
+      </div>
       <span class="shint" id="sHint" hidden></span>
     </div>
 
@@ -3347,10 +3426,60 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
       <button class="btn" id="sSwap" type="button">Bytt ytterbein</button>
       <button class="btn" id="sRepick" type="button">Feil løper?</button>
       <button class="btn" id="sZoom" type="button" aria-pressed="false">Hele bildet</button>
+      <button class="btn" id="sSharp" type="button" aria-pressed="true" hidden>Originalbilde</button>
+    </div>
+    <section class="startstep" id="serCtl">
+      <div class="sstep" id="serSt1">
+        <p class="sst"><b><span class="l-no">1. Startpunkt og løper</span><span class="l-en" lang="en">1. Start point and skier</span></b> <span class="ssok" id="serStartOk"></span></p>
+        <p class="ssd"><span class="l-no">Dra i videoen eller tidslinjen til der seriebildene skal starte, og <b>trykk på løperen</b>. Er løperen liten, trykker du 2× eller 3× først.</span><span class="l-en" lang="en">Swipe the video or drag the timeline to where the sequence should start, and <b>tap the skier</b>. If the skier is small, tap 2× or 3× first.</span></p>
+        <button class="btn" id="serStart" type="button" hidden disabled></button>
+      </div>
+      <div class="sstep" id="serSt2">
+        <p class="sst"><b><span class="l-no">2. Sluttpunkt (valgfritt)</span><span class="l-en" lang="en">2. End point (optional)</span></b> <span class="ssok" id="serEndOk"></span></p>
+        <p class="ssd"><span class="l-no">Dra til der serien skal slutte, og trykk «Sett slutt». Uten sluttpunkt går serien til videoen er slutt.</span><span class="l-en" lang="en">Go to where the sequence should end, and tap «Set end». Without an end point, the sequence runs to the end of the video.</span></p>
+        <div class="ssrow"><button class="btn" id="serEnd" type="button" disabled><span class="l-no">Sett slutt</span><span class="l-en" lang="en">Set end</span></button><button class="btn" id="serEndX" type="button" hidden><span class="l-no">Fjern slutt</span><span class="l-en" lang="en">Remove end</span></button></div>
+      </div>
+      <div class="sstep" id="serOpt">
+        <p class="sst"><b><span class="l-no">3. Lag seriebilder</span><span class="l-en" lang="en">3. Make the sequence</span></b></p>
+        <div class="chiplab"><span class="l-no">Avstand mellom bildene</span><span class="l-en" lang="en">Spacing between images</span></div>
+        <div class="chips" role="group" aria-label="Avstand mellom bildene">
+          <button class="chip" type="button" data-sgap="1" aria-pressed="false"><span class="l-no">Tett</span><span class="l-en" lang="en">Close</span></button>
+          <button class="chip" type="button" data-sgap="2" aria-pressed="true"><span class="l-no">Middels</span><span class="l-en" lang="en">Medium</span></button>
+          <button class="chip" type="button" data-sgap="3" aria-pressed="false"><span class="l-no">Glissen</span><span class="l-en" lang="en">Wide</span></button>
+        </div>
+        <label for="serRunner"><span class="l-no">Løper (valgfritt, kommer med i videoen og filnavnet)</span><span class="l-en" lang="en">Skier (optional, shown in the video and the file name)</span></label>
+        <input type="text" id="serRunner" list="roster" placeholder="Navn på løperen" maxlength="60" autocomplete="off">
+        <div class="ssrow"><button class="btn primary" id="serGo" type="button" disabled><span class="l-no">Analyser videoen</span><span class="l-en" lang="en">Analyse the video</span></button></div>
+        <p class="ssd ssalt"><span class="l-no">Bare vinkler? Trykk</span><span class="l-en" lang="en">Only angles? Tap</span> <button class="btn" id="serAng0" type="button" disabled><span class="l-no">Lag vinkelbilde</span><span class="l-en" lang="en">Make angle image</span></button> <span class="l-no">for bildet du står på.</span><span class="l-en" lang="en">for the frame you are on.</span></p>
+      </div>
+    </section>
+    <div id="serRes" hidden>
+      <div class="chips" role="group" aria-label="Zoom" id="serZoom" hidden>
+        <button class="chip" type="button" data-spz="1" aria-pressed="true">1×</button>
+        <button class="chip" type="button" data-spz="2" aria-pressed="false">2×</button>
+        <button class="chip" type="button" data-spz="3" aria-pressed="false">3×</button>
+      </div>
+      <div class="chips" role="group" aria-label="Hastighet" id="serRate">
+        <button class="chip" type="button" data-srate="1" aria-pressed="true">1×</button>
+        <button class="chip" type="button" data-srate="0.5" aria-pressed="false">½×</button>
+        <button class="chip" type="button" data-srate="0.25" aria-pressed="false">¼×</button>
+      </div>
+      <button class="btn primary" id="serSave" type="button"><span class="l-no">Lagre video</span><span class="l-en" lang="en">Save video</span></button>
+      <button class="btn" id="serAng" type="button"><span class="l-no">Velg bilde for vinkler</span><span class="l-en" lang="en">Pick image for angles</span></button>
+      <button class="btn primary" id="serAngGo" type="button" hidden disabled><span class="l-no">Lag vinkelbilde</span><span class="l-en" lang="en">Make angle image</span></button>
+      <button class="btn" id="serBack" type="button"><span class="l-no">‹ Tilbake til video</span><span class="l-en" lang="en">‹ Back to video</span></button>
     </div>
   </div>
 
   <div class="side">
+    <ol class="how" id="serHow" hidden>
+      <li><span class="l-no"><b>Velg en video</b> av én løper som kjører gjennom løypa. Best fra stativ eller med rolig panorering, slik at løperen er med i bildet hele veien.</span><span class="l-en" lang="en"><b>Choose a video</b> of one skier going through the course. Best from a tripod or with a steady pan, so the skier stays in the frame all the way.</span></li>
+      <li><span class="l-no"><b>Finn startpunktet:</b> dra sideveis i videoen eller i tidslinjen til der seriebildene skal starte, og <b>trykk på løperen</b> (zoom inn med to fingre hvis løperen er liten). Da er startpunktet satt, og Athleteview følger akkurat denne løperen, ikke tilskuere eller trenere. Vil du stoppe før videoen er slutt, trykker du «Sett slutt» der.</span><span class="l-en" lang="en"><b>Find the start point:</b> swipe sideways on the video or drag the timeline to where the sequence should start, and <b>tap the skier</b> (zoom in with two fingers if the skier is small). That sets the start point, and Athleteview follows exactly this skier, not spectators or coaches. To stop before the end of the video, tap «Set end» there.</span></li>
+      <li><span class="l-no"><b>Velg avstand</b> mellom bildene av løperen (tett, middels eller glissen), og skriv gjerne <b>navnet på løperen</b>.</span><span class="l-en" lang="en"><b>Choose the spacing</b> between the images of the skier (close, medium or wide), and enter <b>the skier's name</b> if you like.</span></li>
+      <li><span class="l-no"><b>Trykk «Analyser videoen».</b> Athleteview følger løperen og legger igjen et bilde av løperen langs løypa. Det tar gjerne ½–2 minutter. La siden være åpen til den er ferdig.</span><span class="l-en" lang="en"><b>Tap «Analyse the video».</b> Athleteview follows the skier and leaves an image of the skier along the course. It usually takes ½–2 minutes. Keep the page open until it is done.</span></li>
+      <li><span class="l-no"><b>Spill av</b> seriebildene i full fart, ½× eller ¼×, og <b>lagre videoen</b> på enheten din.</span><span class="l-en" lang="en"><b>Play</b> the sequence at full speed, ½× or ¼×, and <b>save the video</b> on your device.</span></li>
+      <li><span class="l-no"><b>Lag vinkelbilde:</b> trykk «Velg bilde for vinkler», og trykk på et av bildene av løperen i serien (det får en grønn ring). Trykk «Lag vinkelbilde». Athleteview zoomer inn på løperen i det bildet og tegner vinklene. Sjekk punktene, og trykk «Lagre vinkelbilde». Vil du bare ha vinkler, kan du trykke «Lag vinkelbilde» før analysen, så får du vinkler på bildet du står på.</span><span class="l-en" lang="en"><b>Make an angle image:</b> tap «Pick image for angles», and tap one of the images of the skier in the sequence (it gets a green ring). Tap «Make angle image». Athleteview zooms in on the skier in that image and draws the angles. Check the points and tap «Save angle image». If you only want angles, tap «Make angle image» before the analysis to get angles on the frame you are on.</span></li>
+    </ol>
     <ol class="how" id="sHow">
       <li><span class="l-no"><b>Velg en video</b> av én løper, helst filmet forfra eller bakfra i en sving du velger.</span><span class="l-en" lang="en"><b>Choose a video</b> of one skier, preferably filmed from the front or from behind in a turn you choose.</span></li>
       <li><span class="l-no"><b>Finn bildet</b> du vil se på: dra sideveis i videoen, eller dra i tidslinjen.</span><span class="l-en" lang="en"><b>Find the frame</b> you want to look at: swipe sideways on the video, or drag the timeline.</span></li>
@@ -7389,6 +7518,7 @@ const GhostCore = (() => {
     } catch (e) { console.warn("framesrc kontroll", e); }
   }
   window.__fsOpen = openFrameSource;   // for feilsøking og test
+  window.avSerKit = { openFrameSource, prepFrameSource, pickCodec, ghostModels, ios: AV_IOS };   // 1.10.31: Seriebilder i Enkel
 
   st.kind = "side";
   for (const c of document.querySelectorAll(".chip[data-kind]")) c.addEventListener("click", () => {
@@ -8506,7 +8636,7 @@ const GhostCore = (() => {
     clock: $("#sClock"), ctl: $("#sCtl"), ctl2: $("#sCtl2"), toVideo: $("#sBackToVideo"), swap: $("#sSwap"), repick: $("#sRepick"), zoom: $("#sZoom"),
     result: $("#sResult"), angles: $("#sAngles"), runner: $("#sRunner"), save: $("#sSave"), msg: $("#sMsg") };
   const say = (t, err) => { els.msg.textContent = t; els.msg.classList.toggle("err", !!err); };
-  const S = { url: "", ready: false, dur: 0, name: "", frame: null, t: 0, pts: null, outer: "L", box: null, full: false, picking: false, busy: false };
+  const S = { url: "", ready: false, dur: 0, name: "", frame: null, t: 0, pts: null, outer: "L", box: null, full: false, picking: false, busy: false, onLoad: [], onReady: [], onMark: [], onResult: [], onVideo: [] };
 
   // Linjefarger: legg grønn, overkropp gul, skuldre blå (samme i appen og i bildet som lagres)
   const COL = { leg: "#38d15a", body: "#ffd23f", sh: "#3fb8ff" };
@@ -8517,7 +8647,7 @@ const GhostCore = (() => {
     showVideo();
     if (S.url) URL.revokeObjectURL(S.url);
     zReset();
-    S.url = URL.createObjectURL(file); S.ready = false; S.name = file.name.replace(/\.[^.]+$/, "");
+    S.url = URL.createObjectURL(file); S.ready = false; S.name = file.name.replace(/\.[^.]+$/, ""); S.file = file; for (const cb of S.onLoad) try { cb(); } catch (e) {}
     els.v.src = S.url; els.v.load();
     if (runner != null) els.runner.value = runner;
     else { els.runner.value = ""; els.runner.dataset.edited = ""; const my = S.hear = (S.hear || 0) + 1, n = $("#sRunNote"); if (window.avAlts) window.avAlts(n, []);   // 1.9.80: lytt etter navnet også i Enkel
@@ -8535,7 +8665,7 @@ const GhostCore = (() => {
     els.pick.hidden = true; els.scrub.max = S.dur; els.scrub.value = 0;
     els.v.currentTime = Math.min(0.1, S.dur / 2); zApply();
     say((AVL ? "Stop on the frame you want to analyse, and tap «Analyse this frame»." : "Stopp på bildet du vil analysere, og trykk «Analyser dette bildet»."));
-    ui();
+    ui(); for (const cb of S.onReady) try { cb(); } catch (e) {}
   });
   els.v.addEventListener("error", () => say((AVL ? "The video cannot be played in this browser. Try another video, or Safari or Chrome." : "Videoen kan ikke spilles av i denne nettleseren. Prøv en annen video, eller Safari eller Chrome."), true));
   els.v.addEventListener("timeupdate", () => { if (!S.drag) els.scrub.value = els.v.currentTime; });
@@ -8624,7 +8754,9 @@ const GhostCore = (() => {
     const q = toVideoPx(p);
     if (q.x < 0 || q.y < 0 || q.x > els.v.videoWidth || q.y > els.v.videoHeight) return;
     S.mark = { x: q.x, y: q.y, t: els.v.currentTime };
-    say(AVL ? "Skier marked. Tap «Analyse this frame»." : "Løperen er markert. Trykk «Analyser dette bildet».");
+    for (const cb of S.onMark) try { cb(); } catch (e) {}
+    if (document.getElementById("singleView").classList.contains("sermode")) say(AVL ? "Skier marked. This frame is the start point. Tap «Analyse the video», or «Make angle image» for the angles in this frame." : "Løperen er markert, og dette bildet er startpunktet. Trykk «Analyser videoen», eller «Lag vinkelbilde» for vinklene i dette bildet.");
+    else say(AVL ? "Skier marked. Tap «Analyse this frame»." : "Løperen er markert. Trykk «Analyser dette bildet».");
     zApply();
   }
   function placeMark() {
@@ -8663,6 +8795,7 @@ const GhostCore = (() => {
   }
 
   function showVideo() {
+    for (const cb of S.onVideo || []) try { cb(); } catch (e) {}
     S.pts = null; S.picking = false;
     els.cv.hidden = true; els.hint.hidden = true; els.v.hidden = false;
     els.clock.hidden = false; els.ctl.hidden = false; els.ctl2.hidden = true; els.result.hidden = true;
@@ -8802,6 +8935,14 @@ const GhostCore = (() => {
       const hit = d => { const q = d.boundingBox; return at.x >= q.originX - q.width * 0.15 && at.x <= q.originX + q.width * 1.15 && at.y >= q.originY - q.height * 0.1 && at.y <= q.originY + q.height * 1.1; };
       if (!all.some(hit)) { const sd = view ? Math.max(view.w, view.h) * 0.6 : H * 0.5; all = all.concat(detectIn(m, frame, { x: at.x - sd / 2, y: at.y - sd / 2, w: sd, h: sd })); }
       const hits = all.filter(hit);
+      if (findPose.hint) {   // 1.10.39: bildet fra seriebildene: bare en person der løperen var, med omtrent samme størrelse
+        const h = findPose.hint, hx = h.x + h.w / 2, hy = h.y + h.h / 2;
+        const dist = d => { const q = d.boundingBox; return Math.hypot((q.originX + q.width / 2 - hx) / h.h, (q.originY + q.height / 2 - hy) / h.h) + Math.abs(Math.log(Math.max(1, q.height) / h.h)) * 0.5; };
+        const near = d => { const q = d.boundingBox; return dist(d) < 0.75 && q.height > h.h * 0.45 && q.height < h.h * 2.2; };
+        let c = all.filter(near);
+        if (!c.length) c = detectIn(m, frame, { x: hx - h.h * 1.6, y: hy - h.h * 1.6, w: h.h * 3.2, h: h.h * 3.2 }).filter(near);
+        all = c.length ? [c.sort((a, b) => dist(a) - dist(b))[0]] : [];
+      } else
       if (hits.length) all = hits.filter(d => personLike(frame, d)).length ? hits.filter(d => personLike(frame, d)) : hits;
     }
     let real = all.filter(d => personLike(frame, d));
@@ -8819,6 +8960,7 @@ const GhostCore = (() => {
     for (let tries = 0; ; tries++) {
     let box;
     if (b) box = { x: b.originX, y: b.originY, w: b.width, h: b.height };
+    else if (findPose.hint) { const h = findPose.hint; box = { x: h.x - h.w * 0.1, y: h.y - h.h * 0.05, w: h.w * 1.2, h: h.h * 1.1 }; }   // 1.10.39
     else if (at) { const h = H * 0.35; box = { x: at.x - h * 0.3, y: at.y - h * 0.5, w: h * 0.6, h }; }
     // Utsnitt rundt løperen (med god margin så skiene kommer med), forstørret før leddene finnes
     let lm = null, crop = null;
@@ -8836,7 +8978,30 @@ const GhostCore = (() => {
         if (sc > bestSc) { bestSc = sc; lm = L; crop = { x: cx, y: cy, w: cw, h: ch }; }
         if (sc > 0.8) break; }
     }
+    S.poseRot = 0;
+    // 1.10.37: løperen lener seg kraftig inn i svingen (typisk ved porten): leddmodellen er best på oppreiste personer,
+    // så utsnittet prøves også rotert. Leddene regnes tilbake til bildet. Brukes bare når det vanlige utsnittet ikke var godt nok.
+    if (box && bestSc < 0.8 && window.avEnkelRot !== false) {
+      const src = findPose.hi ? findPose.hi.el : frame;
+      outer: for (const mg of [0.35, 0.6]) for (const deg of [30, -30, 50, -50]) {
+        const th = deg * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+        const cw = box.w * (1 + 2 * mg), ch = box.h * (1 + 2 * mg), side = Math.max(cw, ch) * 1.15, k = 640 / side, mx = box.x + box.w / 2, my = box.y + box.h / 2;
+        const c = Object.assign(document.createElement("canvas"), { width: 640, height: 640 }), g = c.getContext("2d");
+        g.fillStyle = "#000"; g.fillRect(0, 0, 640, 640);
+        g.translate(320, 320); g.rotate(th); g.scale(k, k); g.translate(-mx, -my); g.drawImage(src, 0, 0, W, H);
+        let r = null; try { r = m.pose.detect(c); } catch (e) { r = null; }
+        if (!(r && r.landmarks[0])) continue;
+        const Lc = r.landmarks[0].map(p => ({ x: p.x * 640, y: p.y * 640, v: p.visibility ?? 1 }));
+        const bw = (Math.abs(cs) * box.w + Math.abs(sn) * box.h) * k, bh = (Math.abs(sn) * box.w + Math.abs(cs) * box.h) * k;
+        const sc = poseScore(Lc, { x: 320 - bw / 2, y: 320 - bh / 2, w: bw, h: bh }) * 0.97;   // litt lavere enn uten rotasjon ved lik poengsum
+        if (sc > bestSc) { bestSc = sc; S.poseRot = deg;
+          lm = Lc.map(p => { const dx = (p.x - 320) / k, dy = (p.y - 320) / k; return { x: mx + cs * dx + sn * dy, y: my - sn * dx + cs * dy, v: p.v }; });
+          crop = { x: box.x - box.w * mg, y: box.y - box.h * mg, w: box.w * (1 + 2 * mg), h: box.h * (1 + 2 * mg) }; }
+        if (bestSc > 0.8) break outer;
+      }
+    }
     // 1.9.81: ingen ledd i denne boksen: prøv neste person (høyst tre), så hele bildet
+    if (!lm && b && findPose.hint && tries < 2) { b = null; continue; }   // 1.10.39: prøv løperens boks fra serien
     if (!lm && b && tries < 2) { ds = ds.filter(d => d.boundingBox !== b && (!MIDT || vKey(d) < 0.05)); if (ds.length) { b = pick(ds.slice()); continue; } }   // 1.10.18: ved zoom bare personer nær midten
     if (!lm && !at && !view) {   // reserve: hele bildet (ikke når du har zoomet: da er det du ser, det som gjelder)
       let r = null; try { r = m.pose.detect(frame); } catch (e) {}
@@ -8868,9 +9033,13 @@ const GhostCore = (() => {
     S.busy = true; ui(); hideMiss();
     els.hint.hidden = false; els.hint.textContent = AVL ? "Finding the skier …" : "Finner løperen …";
     try {
+      findPose.hint = null;   // 1.10.39: boks fra seriebildene (S.markBox), bare for dette bildet
       if (!at) { S.frame = grabFrame();
-        for (let i = 0; i < 4 && blank(S.frame); i++) { await new Promise(r => setTimeout(r, 120)); S.frame = grabFrame(); }   // 1.10.9: svart bilde fra videoen: hent på nytt S.t = els.v.currentTime;
+        for (let i = 0; i < 4 && blank(S.frame); i++) { await new Promise(r => setTimeout(r, 120)); S.frame = grabFrame(); }   // 1.10.9: svart bilde fra videoen: hent på nytt
+        S.t = els.v.currentTime;   // 1.10.34: sto før inne i kommentaren over
         if (S.mark && Math.abs(S.mark.t - S.t) < 0.05) { const k = S.frame.width / els.v.videoWidth; at = { x: S.mark.x * k, y: S.mark.y * k }; }
+        if (S.markBox) { const k = S.frame.width / els.v.videoWidth, q = S.markBox; findPose.hint = { x: q.x * k, y: q.y * k, w: q.w * k, h: q.h * k };
+          at = { x: (q.x + q.w / 2) * k, y: (q.y + q.h / 2) * k }; S.markBox = null; }
         S.view = viewRect(S.frame); if (markEl) markEl.hidden = true; }
       say(at ? (AVL ? "Finding the skier where you tapped …" : "Finner løperen der du trykket …") : (AVL ? "Finding the skier and the joints …" : "Finner løperen og leddene …"));
       let r;
@@ -8897,19 +9066,27 @@ const GhostCore = (() => {
       S.found = !!r.pts;
       S.pts = r.pts || defaultPts(r.box, W, H);
       S.outer = guessOuter(S.pts);
+      S.zb = null;   // 1.10.42: leddenes ramme, brukes til utsnittet i vinkelbildet
+      if (r.pts) { const ps = ["ls", "rs", "lh", "rh", "lk", "rk", "la", "ra"].map(k => r.pts[k]).filter(Boolean), xs = ps.map(p => p.x), ys = ps.map(p => p.y);
+        if (ps.length === 8) S.zb = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(1, Math.max(...xs) - Math.min(...xs)), h: Math.max(1, Math.max(...ys) - Math.min(...ys)) }; }
       S.box = r.box; S.full = false; S.picking = false;
       S.hi = null;   // 1.10.8: skarpt utsnitt rundt løperen til visning og lagring
-      if (findPose.hi && r.box) try { const HI = findPose.hi, b = r.box, mg = 1.2, x0 = clamp(b.x - b.w * mg, 0, W), y0 = clamp(b.y - b.h * mg, 0, H), x1 = clamp(b.x + b.w * (1 + mg), 0, W), y1 = clamp(b.y + b.h * (1 + mg), 0, H);
+      if (r.box) try { const HI = findPose.hi || { el: S.frame, k: 1 }, b = r.box, mg = 1.8, x0 = clamp(b.x - b.w * mg, 0, W), y0 = clamp(b.y - b.h * mg, 0, H), x1 = clamp(b.x + b.w * (1 + mg), 0, W), y1 = clamp(b.y + b.h * (1 + mg), 0, H);
         const sc = Math.min(1 / HI.k, 1400 / Math.max(1, x1 - x0, y1 - y0));
         const c = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round((x1 - x0) * sc)), height: Math.max(1, Math.round((y1 - y0) * sc)) });
         c.getContext("2d").drawImage(HI.el, x0 / HI.k, y0 / HI.k, (x1 - x0) / HI.k, (y1 - y0) / HI.k, 0, 0, c.width, c.height);
-        if (sc > 1.01) S.hi = { c, x: x0, y: y0, w: x1 - x0, h: y1 - y0, sc }; } catch (e) { S.hi = null; }
+        const raw = sc > 1.01 ? { c, sc } : null, e = window.avSharpen && window.avEnkelSharp !== false ? window.avSharpen(c) : null;   // 1.10.36
+        if (e) e.sc0 = sc;
+        if (e) S.hi = { c: e.c, x: x0, y: y0, w: x1 - x0, h: y1 - y0, sc: sc * e.f, raw, sharp: e };
+        else if (raw) S.hi = { c, x: x0, y: y0, w: x1 - x0, h: y1 - y0, sc }; } catch (e) { S.hi = null; }
+      if (els.sharp) { els.sharp.hidden = !(S.hi && S.hi.sharp); els.sharp.setAttribute("aria-pressed", "true"); els.sharp.textContent = AVL ? "Original image" : "Originalbilde"; }
       els.v.hidden = true; els.cv.hidden = false;
       els.clock.hidden = true; els.ctl.hidden = true; els.ctl2.hidden = false; els.result.hidden = false;
       setZoomBtn();
       say(S.found ? (AVL ? "Check that the points are right. Drag a point to move it." : "Sjekk at punktene sitter riktig. Dra et punkt for å flytte det.")
         : (AVL ? "Could not find the skier. Tap «Wrong skier?» and tap the skier, or drag the points into place." : "Fant ikke løperen. Trykk «Feil løper?» og trykk på løperen, eller dra punktene på plass."), !S.found);
       draw(); angles();
+      for (const cb of S.onResult || []) try { cb(); } catch (e) {}
       if (window.matchMedia && matchMedia("(max-width: 767px)").matches) { const b = els.stage.getBoundingClientRect(); if (b.top < 0 || b.top > innerHeight * 0.5) els.stage.scrollIntoView({ block: "start", behavior: "smooth" }); }
     }
   }
@@ -8964,8 +9141,10 @@ const GhostCore = (() => {
     if (S.full || S.picking || !S.box) return { x: 0, y: 0, w: W, h: H };
     const cw = els.stage.clientWidth || 1, ch = els.stage.clientHeight || 1, ar = cw / ch;
     let { x, y, w, h } = S.box;
-    const cx = x + w / 2, cy = y + h / 2;
-    h = Math.max(h, w / ar) * 1.1; w = h * ar;
+    let cx = x + w / 2, cy = y + h / 2;
+    if (S.zb && window.avAngZoom !== false) {   // 1.10.42: utsnitt fra leddene (fast fra analysen): løperen ca. 30 % mindre enn før, mer miljø rundt
+      cx = S.zb.x + S.zb.w / 2; cy = S.zb.y + S.zb.h / 2; h = Math.max(S.zb.h * 3.5, S.zb.w * 2.6 / ar); w = h * ar;
+    } else { h = Math.max(h, w / ar) * 1.1; w = h * ar; }
     if (w > W) { w = W; h = w / ar; } if (h > H) { h = H; w = h * ar; }
     return { x: clamp(cx - w / 2, 0, W - w), y: clamp(cy - h / 2, 0, H - h), w, h };
   }
@@ -9072,6 +9251,12 @@ const GhostCore = (() => {
   });
   const setZoomBtn = () => { els.zoom.textContent = S.full ? (AVL ? "Zoom on the skier" : "Zoom på løperen") : (AVL ? "Whole frame" : "Hele bildet"); els.zoom.setAttribute("aria-pressed", String(S.full)); els.repick.textContent = (AVL ? "Wrong skier?" : "Feil løper?"); };
   els.zoom.addEventListener("click", () => { S.full = !S.full; setZoomBtn(); draw(); });
+  // 1.10.36: bytt mellom forbedret og originalt utsnitt (for å sammenligne)
+  els.sharp = document.getElementById("sSharp");
+  if (els.sharp) els.sharp.addEventListener("click", () => { const H = S.hi; if (!H || !H.sharp) return;
+    const on = els.sharp.getAttribute("aria-pressed") !== "true";
+    if (on) { H.c = H.sharp.c; H.sc = H.sharp.sc0 * H.sharp.f; } else if (H.raw) { H.c = H.raw.c; H.sc = H.raw.sc; } else { H.c = H.sharp.src; H.sc = H.sharp.sc0; }
+    els.sharp.setAttribute("aria-pressed", String(on)); els.sharp.textContent = on ? (AVL ? "Original image" : "Originalbilde") : (AVL ? "Enhanced image" : "Forbedret bilde"); draw(); });
 
   // ---- lagre bildet med vinkler ----
   function drawLogo(g, W, u) { window.avLogoDraw(g, W, u); }   // logo S4 (logo-patch.py)
@@ -9126,7 +9311,836 @@ const GhostCore = (() => {
   for (const b of document.querySelectorAll('.tabs button[data-view="singleView"]')) b.addEventListener("click", () => requestAnimationFrame(() => { if (!els.cv.hidden) draw(); }));
   window.avLoadSingle = (file, runner) => load(file, runner || "");
   window.avModels = models;
+  window.avEnkel = { S, els, v: els.v, say, showVideo, onLoad: cb => S.onLoad.push(cb), onReady: cb => S.onReady.push(cb), onMark: cb => S.onMark.push(cb), onResult: cb => S.onResult.push(cb), onVideo: cb => S.onVideo.push(cb), analyze: () => analyze(), hideMiss: () => hideMiss() };   // 1.10.31: Seriebilder
   ui();
+})();
+</script>
+
+<script>
+// ---- Enkel › Seriebilder (1.10.31, ny sporing 1.10.33, én tjeneste med vinkelbilde 1.10.34): løperen vises gjentatt langs løypa, bygget opp mens videoen spilles fra startpunktet ----
+// Slik virker det: videoen analyseres 15 ganger i sekundet fra startpunktet. Kamerabevegelsen mellom bildene finnes fra
+// bakgrunnen (samme kjennetegn-søk som ghost i Dobbel), og løperen følges med personfinneren. Hver gang løperen har flyttet seg
+// omtrent en kroppslengde, klippes løperen ut (personmodellen + forskjellen mot bakgrunnen når løperen har kjørt videre, så skiene
+// kommer med). I filmen som lages, plasseres hvert utklipp der løperen var i løypa, også når kameraet panorerer eller zoomer.
+(() => {
+  const E = window.avEnkel, K = window.avSerKit;
+  if (!E || !K || typeof GhostCore === "undefined") return;
+  const GC = GhostCore;
+  // ---------- 1.10.36: skarpere vinkelbilde ----------
+  // Utsnittet rundt løperen (fra videoens fulle oppløsning) forstørres med høy kvalitet, får litt mer kontrast (nivåer) og
+  // skarpere kanter (uskarp maske på lysstyrken). Svake forskjeller (støy og komprimering) forsterkes ikke.
+  window.avSharpen = function (src) {
+    const w0 = src.width, h0 = src.height; if (!w0 || !h0) return null;
+    const f = Math.max(1, Math.min(6, 1200 / Math.max(w0, h0))), W = Math.round(w0 * f), H = Math.round(h0 * f), n = W * H;
+    const c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(src, 0, 0, W, H);
+    const im = g.getImageData(0, 0, W, H), d = im.data, Y = new Float32Array(n), hist = new Uint32Array(256);
+    let sum = 0;
+    for (let i = 0, j = 0; j < n; i += 4, j++) { const y = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) / 256; Y[j] = y; hist[y | 0]++; sum += y; }
+    const pct = q => { let a = 0; for (let v = 0; v < 256; v++) { a += hist[v]; if (a >= n * q) return v; } return 255; };
+    const lo = pct(0.005), hi = pct(0.995), m = sum / n;
+    let gain = Math.min(1.6, 235 / Math.max(30, hi - lo)); gain = 1 + (gain - 1) * 0.6;
+    // gaussisk uskarphet av lysstyrken (tre boksfiltre etter hverandre)
+    const sig = 0.85 * f, bw = Math.max(1, Math.round(Math.sqrt(12 * sig * sig / 3 + 1))), rad = bw >> 1;
+    let A = Float32Array.from(Y), B = new Float32Array(n);
+    const boxH = (s, t) => { for (let y = 0; y < H; y++) { const o = y * W; let acc = 0;
+      for (let x = -rad; x <= rad; x++) acc += s[o + Math.min(W - 1, Math.max(0, x))];
+      for (let x = 0; x < W; x++) { t[o + x] = acc / (2 * rad + 1); acc += s[o + Math.min(W - 1, x + rad + 1)] - s[o + Math.max(0, x - rad)]; } } };
+    const boxV = (s, t) => { for (let x = 0; x < W; x++) { let acc = 0;
+      for (let y = -rad; y <= rad; y++) acc += s[Math.min(H - 1, Math.max(0, y)) * W + x];
+      for (let y = 0; y < H; y++) { t[y * W + x] = acc / (2 * rad + 1); acc += s[Math.min(H - 1, y + rad + 1) * W + x] - s[Math.max(0, y - rad) * W + x]; } } };
+    for (let k = 0; k < 3; k++) { boxH(A, B); boxV(B, A); }
+    for (let i = 0, j = 0; j < n; i += 4, j++) {
+      const dd = (Y[j] - A[j]) * gain, a = 1.25 * Math.min(1, Math.max(0, (Math.abs(dd) - 1.5) / 5)), add = Math.max(-22, Math.min(22, dd * a));   // grense: ingen kraftige lyse/mørke kanter
+      for (let q = 0; q < 3; q++) d[i + q] = Math.max(0, Math.min(255, (d[i + q] - m) * gain + m + add));
+    }
+    g.putImageData(im, 0, 0);
+    return { c, f, src };
+  };
+  const $ = s => document.querySelector(s);
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const T = (no, en) => (AVL ? en : no);
+  const fmt = t => (AVL ? t.toFixed(1) : t.toFixed(1).replace(".", ","));
+  const el = {
+    view: $("#singleView"), modes: [...document.querySelectorAll("[data-smode]")], ctl: $("#serCtl"),
+    start: $("#serStart"), end: $("#serEnd"), startOk: $("#serStartOk"), endOk: $("#serEndOk"), go: $("#serGo"),
+    prog: $("#serProg"), bar: $("#serProg .bar i"), ptxt: $("#serPTxt"), stop: $("#serStop"),
+    res: $("#serRes"), rv: $("#serV"), live: $("#serLive"), save: $("#serSave"), back: $("#serBack"),
+    how: $("#serHow"), sHow: $("#sHow"), opt: $("#serOpt"), runner: $("#serRunner"),
+    ang0: $("#serAng0"), ang: $("#serAng"), angGo: $("#serAngGo"), pick: $("#serPick"), pzWrap: $("#serZoom"), rateWrap: $("#serRate"), pzs: [...document.querySelectorAll("[data-spz]")],
+    st1: $("#serSt1"), st2: $("#serSt2"), endX: $("#serEndX"), ask: $("#serAsk"), badge: $("#serBadge"),
+    gaps: [...document.querySelectorAll("[data-sgap]")], rates: [...document.querySelectorAll("[data-srate]")]
+  };
+  const GAP = { 1: 0.45, 2: 0.7, 3: 1.05 };
+  const TMAX = { 1: 0.3, 2: 0.45, 3: 0.7 };   // lengste tid mellom bildene (sekunder) når løperen flytter seg lite i bildet   // avstand mellom bildene, i løperens høyde
+  const R = { mode: "angle", start: null, end: null, gap: 2, busy: false, cancel: false, blob: null, url: "", name: "", pickWait: false };
+  try { const g = Number(localStorage.getItem("av.sgap")); if (GAP[g]) R.gap = g; } catch (e) {}
+  const say = (t, err) => E.say(t, err);
+  el.res.after(E.els.msg);   // beskjeder under knappene for Seriebilder
+
+  // ---------- valg av tjeneste under Enkel ----------
+  function setMode(m) {
+    if (R.busy) return;
+    R.mode = m === "ser" ? "ser" : "angle";
+    try { localStorage.setItem("av.smode", R.mode); } catch (e) {}
+    for (const b of el.modes) b.setAttribute("aria-pressed", String(b.dataset.smode === R.mode));
+    const ser = R.mode === "ser";
+    el.view.classList.toggle("sermode", ser);
+    el.how.hidden = !ser; el.sHow.hidden = ser; el.opt.hidden = !ser;
+    hideResult();
+    E.showVideo();
+    say("");
+    ui();
+  }
+  for (const b of el.modes) b.addEventListener("click", () => setMode(b.dataset.smode));
+  for (const b of el.gaps) b.addEventListener("click", () => { R.gap = Number(b.dataset.sgap); try { localStorage.setItem("av.sgap", String(R.gap)); } catch (e) {} ui(); });
+
+  const picked = () => !!(R.pick && R.start != null && Math.abs(R.pick.t - R.start) < 0.001);
+  function ui() {
+    const ok = E.S.ready && !R.busy, p1 = picked();
+    el.start.disabled = el.end.disabled = !ok; el.go.disabled = !ok; el.ang0.disabled = !ok;
+    el.startOk.textContent = p1 ? "✓ " + T("Start", "Start") + " " + fmt(R.start) + " s · " + T("løper valgt", "skier chosen") : "";
+    el.endOk.textContent = R.end != null ? "✓ " + T("Slutt", "End") + " " + fmt(R.end) + " s" : "";
+    el.endX.hidden = R.end == null;
+    el.st1.classList.toggle("done", p1); el.st1.classList.toggle("next", !p1 && !!E.S.ready);
+    el.st2.classList.toggle("done", R.end != null);
+    el.opt.classList.toggle("next", p1); el.go.classList.toggle("go", p1); el.ctl.classList.toggle("done", p1);
+    guide();
+    for (const b of el.gaps) b.setAttribute("aria-pressed", String(Number(b.dataset.sgap) === R.gap));
+    for (const b of el.modes) b.disabled = R.busy;
+    el.view.classList.toggle("serbusy", R.busy);
+  }
+  window.avSerUi = ui;
+  // beskjed oppå videoen (synes uten å scrolle), og grønt merke når du står på startpunktet eller sluttpunktet
+  let askT = 0;
+  function ask(text, okc, ms) { clearTimeout(askT); el.ask.textContent = text || ""; el.ask.hidden = !text; el.ask.classList.toggle("ok", !!okc);
+    if (text && ms) askT = setTimeout(() => { el.ask.hidden = true; guide(); }, ms); }
+  function guide() {   // steg 1 vises på videoen til løperen er valgt
+    if (!el.ask.hidden && askT && el.ask.classList.contains("ok")) return;
+    const vid = !E.v.hidden && el.rv.hidden && !R.busy && E.S.ready;
+    if (R.picking) return;
+    if (vid && (R.pickWait || !picked())) ask(R.pickWait ? T("Trykk på løperen du vil lage seriebilder av", "Tap the skier you want the sequence of") : T("Finn startpunktet, og trykk på løperen", "Find the start point, and tap the skier"));
+    else if (!R.picking) ask("");
+    badge();
+  }
+  function badge() {
+    const ct = E.v.currentTime, vid = !E.v.hidden && el.rv.hidden && !R.busy;
+    let t = "";
+    if (vid && picked() && Math.abs(ct - R.start) < 0.05) t = "✓ " + T("Startpunkt", "Start point") + " · " + T("løper valgt", "skier chosen");
+    else if (vid && R.end != null && Math.abs(ct - R.end) < 0.05) t = "✓ " + T("Sluttpunkt", "End point");
+    el.badge.textContent = t; el.badge.hidden = !t;
+  }
+  E.v.addEventListener("seeked", badge); E.v.addEventListener("timeupdate", badge);
+  el.start.addEventListener("click", () => { E.v.pause(); R.start = E.v.currentTime; if (R.end != null && R.end < R.start + 0.5) R.end = null; ui();
+    say(T("Startpunktet er satt. Trykk på løperen, eller trykk «Analyser videoen».", "The start point is set. Tap the skier, or tap «Analyse the video».")); });
+  el.end.addEventListener("click", () => { E.v.pause(); const t = E.v.currentTime;
+    if (R.start != null && t < R.start + 0.5) { say(T("Slutten må være etter startpunktet.", "The end must be after the start point."), true); return; }
+    R.end = t; ui(); say(""); ask("✓ " + T("Sluttpunkt", "End point") + " " + fmt(t) + " s", true, 2500); });
+  el.endX.addEventListener("click", () => { R.end = null; ui(); say(""); });
+  E.onLoad(() => { R.start = R.end = null; R.pick = null; R.pickWait = false; hideResult(); if (!el.runner.dataset.edited) el.runner.value = ""; ui(); });
+  E.onReady(() => { say(""); ui(); });
+  el.runner.addEventListener("input", () => { el.runner.dataset.edited = "1"; });
+  // navnet fra navnegjenkjenningen i Enkel brukes også her, så lenge brukeren ikke har skrevet noe selv
+  setInterval(() => { if (R.mode === "ser" && !el.runner.dataset.edited && E.els.runner.value && el.runner.value !== E.els.runner.value) el.runner.value = E.els.runner.value; }, 1000);
+
+  // ---------- fremdrift og visning ----------
+  function prog(f, text) { el.prog.hidden = false; el.bar.style.width = clamp(f * 100, 0, 100) + "%"; if (text != null) el.ptxt.textContent = text; }
+  el.stop.addEventListener("click", () => { R.cancel = true; el.ptxt.textContent = T("Avbryter …", "Cancelling …"); });
+  let liveG = null;
+  function liveShow(on) { el.live.hidden = !on; if (on) { const r = E.els.stage.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+    el.live.width = Math.round(r.width * d); el.live.height = Math.round(r.height * d); liveG = el.live.getContext("2d"); } }
+  function liveDraw(src, sw, sh, ring) {   // ring = [x, y, r] i kildens piksler
+    if (!liveG || el.live.hidden) return;
+    const W = el.live.width, H = el.live.height, s = Math.min(W / sw, H / sh), ox = (W - sw * s) / 2, oy = (H - sh * s) / 2;
+    liveG.fillStyle = "#000"; liveG.fillRect(0, 0, W, H);
+    try { liveG.drawImage(src, ox, oy, sw * s, sh * s); } catch (e) {}
+    if (ring) { liveG.strokeStyle = "#ff3b30"; liveG.lineWidth = 3; liveG.beginPath(); liveG.arc(ox + ring[0] * s, oy + ring[1] * s, Math.max(14, ring[2] * s), 0, Math.PI * 2); liveG.stroke(); }
+  }
+  function hideResult() {
+    el.rv.pause(); el.rv.hidden = true; el.res.hidden = true; el.ctl.hidden = false; el.opt.hidden = R.mode !== "ser"; el.rv.removeAttribute("src");
+    if (R.url) { URL.revokeObjectURL(R.url); R.url = ""; } R.blob = null; R.sel = null; R.fromSeq = false;
+    if (R.picking) pickOn(false);
+  }
+  el.back.addEventListener("click", () => { hideResult(); E.showVideo(); E.els.clock.hidden = false; E.els.ctl.hidden = false; say(""); ui(); });
+  for (const b of el.rates) b.addEventListener("click", () => { el.rv.playbackRate = Number(b.dataset.srate); for (const x of el.rates) x.setAttribute("aria-pressed", String(x === b)); });
+
+  // ---------- videokilde: bilder i rekkefølge fra fila (WebCodecs), ellers videoavspilleren ----------
+  // 1.10.38: iPhone/iPad (Safari) laster ikke en ekstra, usynlig video før den spilles av («videoen lastet ikke»), og to videoer
+  // bruker mye minne. Der brukes derfor videoen som allerede er lastet i Enkel, og bildene hentes ved å spole i den.
+  async function openSrc(file) {
+    const seekOn = (v, o) => t => new Promise(r => {
+      const tt = clamp(t, 0, Math.max(0, o.dur - 0.03));
+      if (Math.abs(v.currentTime - tt) < 0.002 && v.readyState >= 2) { r(); return; }
+      let done = false; const fin = () => { if (done) return; done = true;
+        if (v.requestVideoFrameCallback) { let ok = false; const go = () => { if (!ok) { ok = true; r(); } }; v.requestVideoFrameCallback(go); setTimeout(go, 150); } else r(); };
+      v.addEventListener("seeked", fin, { once: true }); setTimeout(fin, 5000); v.currentTime = tt; });
+    const useEnkel = () => {   // videoen i Enkel (allerede lastet)
+      const v = E.v; v.pause();
+      const o = { v, w: v.videoWidth, h: v.videoHeight, dur: v.duration, fs: null, enkel: true };
+      const seek = seekOn(v, o);
+      o.get = async t => { await seek(t); return v; };
+      o.close = () => {};
+      return o;
+    };
+    if (K.ios || window.avSerEnkelV === true) return useEnkel();
+    const v = Object.assign(document.createElement("video"), { muted: true, playsInline: true, preload: "auto" });
+    const url = URL.createObjectURL(file); v.src = url;
+    try { v.load(); } catch (e) {}
+    const okLoad = await new Promise(res => { v.onloadeddata = () => res(true); v.onerror = () => res(false); setTimeout(() => res(v.readyState >= 2), 12000); });
+    if (!okLoad) { URL.revokeObjectURL(url); v.removeAttribute("src"); return useEnkel(); }   // reserve: videoen i Enkel
+    const o = { v, w: v.videoWidth, h: v.videoHeight, dur: v.duration, fs: null };
+    if (window.avSerFS !== false) try { const p = { file, v }; await K.prepFrameSource(p); if (p.fs && p.fs.ok) o.fs = p.fs; } catch (e) { o.fs = null; }
+    const seek = seekOn(v, o);
+    o.get = async t => {
+      if (o.fs && o.fs.ok) { try { await o.fs.frameAt(t); return o.fs.canvas; } catch (e) { console.warn("seriebilder: dekoder", e); o.fs = null; } }
+      await seek(t); return v;
+    };
+    o.close = () => { try { if (o.fs) o.fs.close(); } catch (e) {} URL.revokeObjectURL(url); v.removeAttribute("src"); v.load(); };
+    return o;
+  }
+
+  // ---------- utklipp av løperen ----------
+  // crop: kvadrat i fullt bilde (x, y, side), n = størrelse på utklippet. bg = samme utsnitt fra et senere bilde der løperen har kjørt videre.
+  function cutout(m, img, crop, n, bg, hx, hy) {
+    const c = Object.assign(document.createElement("canvas"), { width: n, height: n }), g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, crop.x, crop.y, crop.side, crop.side, 0, 0, n, n);
+    const px = g.getImageData(0, 0, n, n), D = px.data;
+    // personmodellen på 256 × 256, lysstyrken strukket ut (mørke drakter i skygge)
+    const s = Object.assign(document.createElement("canvas"), { width: 256, height: 256 }), sg = s.getContext("2d", { willReadFrequently: true });
+    sg.drawImage(c, 0, 0, 256, 256);
+    try { const P = sg.getImageData(0, 0, 256, 256), d = P.data, hist = new Uint32Array(256);
+      for (let q = 0; q < d.length; q += 16) hist[(d[q] * 77 + d[q + 1] * 150 + d[q + 2] * 29) >> 8]++;
+      const tot = d.length / 16; let acc = 0, lo = 0, hi = 255;
+      for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= tot * 0.01) { lo = v; break; } }
+      acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= tot * 0.01) { hi = v; break; } }
+      if (hi - lo > 20 && hi - lo < 200) { const sc = Math.min(2.5, 235 / (hi - lo)); for (let q = 0; q < d.length; q += 4) { d[q] = (d[q] - lo) * sc + 10; d[q + 1] = (d[q + 1] - lo) * sc + 10; d[q + 2] = (d[q + 2] - lo) * sc + 10; } sg.putImageData(P, 0, 0); }
+    } catch (e) {}
+    let conf = null, mw = 256, mh = 256;
+    try { const r = m.seg.segment(s), mk = r.confidenceMasks && r.confidenceMasks[0]; if (mk) { conf = mk.getAsFloat32Array().slice(); mw = mk.width; mh = mk.height; } if (r.close) r.close(); } catch (e) { console.warn("seriebilder: personmodell", e); }
+    const A = new Float32Array(n * n), body = new Float32Array(n * n), half = n / 2;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const e = Math.max(Math.abs(x - half) / hx, Math.abs(y - half) / hy), lim = clamp((1.45 - e) / 0.3, 0, 1);
+      const cf = conf ? conf[Math.min(mh - 1, (y * mh / n) | 0) * mw + Math.min(mw - 1, (x * mw / n) | 0)] : (e < 1 ? 1 : 0);
+      body[y * n + x] = clamp((cf - 0.4) / 0.2, 0, 1) * lim;
+    }
+    // ski og staver: det som skiller seg fra bakgrunnen og henger sammen med kroppen
+    let dm = null;
+    if (bg) {
+      const B = bg.data; dm = new Float32Array(n * n);
+      for (let i = 0, j = 0; j < n * n; i += 4, j++) {
+        if (B[i + 3] < 250) continue;
+        const x = j % n, y = (j / n) | 0, e = Math.max(Math.abs(x - half) / (hx * 1.9), Math.abs(y - half) / (hy * 1.25));
+        if (e > 1) continue;
+        const d = Math.abs(D[i] - B[i]) + Math.abs(D[i + 1] - B[i + 1]) + Math.abs(D[i + 2] - B[i + 2]);
+        dm[j] = clamp((d - 34) / 40, 0, 1);
+      }
+      const seen = new Uint8Array(n * n), q = [];
+      for (let j = 0; j < n * n; j++) if (body[j] > 0.5) { seen[j] = 1; q.push(j); }
+      for (let h = 0; h < q.length; h++) { const j = q[h], x = j % n, y = (j / n) | 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue; const w = yy * n + xx;
+          if (!seen[w] && dm[w] > 0.35) { seen[w] = 1; q.push(w); } } }
+      for (let j = 0; j < n * n; j++) A[j] = Math.max(body[j], seen[j] ? dm[j] : 0);
+    } else A.set(body);
+    // myk kant (3 × 3)
+    let cnt = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let s2 = 0, k = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue; s2 += A[yy * n + xx]; k++; }
+      const a = s2 / k; D[(y * n + x) * 4 + 3] = Math.round(255 * a); if (a > 0.5) cnt++; }
+    g.putImageData(px, 0, 0);
+    return cnt > 30 ? c : null;
+  }
+  // affin avbildning fra utklippets piksler (u, v) til et mål, laget fra tre punkter (som ghost i Dobbel)
+  function affine(map, n) {
+    const h = n / 2, d = n / 4, p0 = map(h, h), px = map(h + d, h), py = map(h, h + d);
+    const a = (px[0] - p0[0]) / d, b = (px[1] - p0[1]) / d, c = (py[0] - p0[0]) / d, e = (py[1] - p0[1]) / d;
+    return [a, b, c, e, p0[0] - a * h - c * h, p0[1] - b * h - e * h];
+  }
+
+  // ---------- analysen (1.10.33: samme valg og sporing av løperen som ghost i Dobbel) ----------
+  // 1) Brukeren trykker på løperen ved startpunktet (som «Trykk på løper» i Dobbel).
+  // 2) Hvert analysebilde (15 per sekund): personfinner i hele bildet + forstørret søk rundt løperen (roiFind fra Dobbel:
+  //    følger kameraet, slipper personer som står stille i terrenget, portflagg, drakt/utseende, helbildesøk ved kanten),
+  //    og kamerabevegelsen fra bakgrunnen.
+  // 3) GhostCore.track2 (samme sporing som ghost/linjer) finner løperens vei gjennom hele videoen, med startpunktet der du trykket.
+  // 4) Filmen lages: et bilde av løperen hver gang løperen har flyttet seg nok, plassert der løperen var i løypa.
+  async function run() {
+    const S = E.S; if (!S.file || !S.ready || R.busy) return;
+    E.v.pause();
+    if (!(window.VideoEncoder && window.VideoFrame && window.Mp4Muxer)) { say(T("Nettleseren kan ikke lage video. Prøv Chrome, Edge eller Safari (nyeste versjon).", "The browser cannot make video. Try Chrome, Edge or Safari (latest version)."), true); return; }
+    // valg av løper: alltid et trykk på løperen i bildet ved startpunktet
+    const ts = R.start != null ? R.start : E.v.currentTime;
+    if (!picked() && S.mark && Math.abs(S.mark.t - ts) < 0.05) { R.pick = { x: S.mark.x, y: S.mark.y, t: S.mark.t }; R.start = S.mark.t; }
+    if (!picked()) {
+      R.start = ts; ui();
+      E.showVideo(); E.v.currentTime = ts; R.pickWait = true;
+      try { E.els.stage.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}   // videoen må synes for å kunne trykke
+      say(T("Trykk på løperen du vil lage seriebilder av (er løperen liten, trykker du 2× eller 3× først). Trykk så «Analyser videoen».", "Tap the skier you want the sequence of (if the skier is small, tap 2× or 3× first). Then tap «Analyse the video»."));
+      ask(T("Trykk på løperen du vil lage seriebilder av", "Tap the skier you want the sequence of")); return;
+    }
+    R.pickWait = false;
+    const t0 = R.pick.t; R.start = t0;
+    const tEnd = Math.min(S.dur, R.end != null && R.end > t0 + 0.5 ? R.end : S.dur);
+    if (tEnd - t0 < 0.6) { say(T("Det er for lite video etter startpunktet. Velg et tidligere startpunkt.", "There is too little video after the start point. Choose an earlier start point."), true); return; }
+    const mark = { x: R.pick.x, y: R.pick.y };
+    R.busy = true; R.cancel = false; hideResult(); ask(""); ui();
+    unZoomPage();   // klypt side på iPhone: tilbake til vanlig størrelse
+    try { if (window.avWideNote) window.avWideNote("seriebilder start"); } catch (e) {}
+    try { E.els.stage.scrollIntoView({ block: "center" }); } catch (e) {}   // fremdriften vises på videoen
+    // 1.10.41: Safari kan slutte å oppdatere bildet i en video som ikke synes: videoen rulles inn (uten animasjon) og får to bilder på seg
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let wake = null; try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+    let src = null; const T0 = performance.now();
+    say(T("Lager seriebilder … La siden være åpen til den er ferdig.", "Making the sequence … Keep the page open until it is done."));
+    prog(0, T("Laster analysemodell …", "Loading analysis model …"));
+    liveShow(true);
+    const dbg = window.avSerLast = { t0, tEnd, gap: R.gap, v: "1.10.33" };
+    try {
+      const m = await window.avModels(t => prog(0, t)); await K.ghostModels();
+      prog(0.01, T("Åpner videoen …", "Opening the video …"));
+      src = await openSrc(S.file);
+      const VW = src.w, VH = src.h, k = 640 / Math.max(VW, VH), W = Math.round(VW * k), H = Math.round(VH * k), MX = Math.max(W, H);
+      dbg.fs = !!src.fs; dbg.enkelV = !!src.enkel; dbg.size = [VW, VH];
+      const c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d", { willReadFrequently: true });
+      const x = { c, g, img: null };
+      const rc = Object.assign(document.createElement("canvas"), { width: 320, height: 320 }), rg = rc.getContext("2d", { willReadFrequently: true });
+      const mapDet = (r, sx, sy, f) => (r.detections || []).map(d => { const b = d.boundingBox; return [sx + b.originX * f, sy + b.originY * f, b.width * f, b.height * f, d.categories[0] ? d.categories[0].score : 0.5]; });
+      const detect = () => { try { return mapDet(m.det.detect(c), 0, 0, 1); } catch (e) { return []; } };
+      const detIn = (xx, sx, sy, side) => {   // forstørret søk i et utsnitt, lest fra fullt bilde
+        rg.fillStyle = "#000"; rg.fillRect(0, 0, 320, 320);
+        rg.drawImage(xx.img, sx / k, sy / k, side / k, side / k, 0, 0, 320, 320);
+        try { return mapDet(m.det.detect(rc), sx, sy, side / 320); } catch (e) { return []; }
+      };
+      const iou = (a, b) => { const x0 = Math.max(a[0], b[0]), y0 = Math.max(a[1], b[1]), x1 = Math.min(a[0] + a[2], b[0] + b[2]), y1 = Math.min(a[1] + a[3], b[1] + b[3]);
+        const I = Math.max(0, x1 - x0) * Math.max(0, y1 - y0); return I / (a[2] * a[3] + b[2] * b[3] - I || 1); };
+      const addNew = (all, found) => { for (const b of found) if (!all.some(d => iou(d, b) > 0.4)) all.push(b); };
+      // --- fra Dobbel (ghostAnalyze): utseende, portflagg, lokal bakgrunnsbevegelse, søket rundt løperen ---
+      const appOf = (xx, b) => {
+        const x0 = Math.max(0, Math.round(b[0] + b[2] * 0.2)), x1 = Math.min(W, Math.round(b[0] + b[2] * 0.8)), y0 = Math.max(0, Math.round(b[1] + b[3] * 0.05)), y1 = Math.min(H, Math.round(b[1] + b[3] * 0.95));
+        if (x1 - x0 < 2 || y1 - y0 < 4) return null;
+        let d; try { d = xx.g.getImageData(x0, y0, x1 - x0, y1 - y0).data; } catch (e) { return null; }
+        const w = x1 - x0, h = y1 - y0, L = [];
+        for (let i = 0; i < d.length; i += 4) L.push(d[i] + d[i + 1] + d[i + 2]);
+        const srt = L.slice().sort((p, q) => p - q), lim = 0.8 * srt[Math.floor(srt.length * 0.9)];
+        const o = [0, 0, 0, 0], n = [0, 0];
+        for (let yy = 0; yy < h; yy++) { const hf = yy < h / 2 ? 0 : 1; for (let q = 0; q < w; q++) { const j = yy * w + q, i = j * 4; if (L[j] >= lim) continue;
+          o[hf * 2] += d[i] - d[i + 1]; o[hf * 2 + 1] += d[i + 2] - d[i + 1]; n[hf]++; } }
+        if (n[0] < 4 || n[1] < 4) return null;
+        return [o[0] / n[0], o[1] / n[0], o[2] / n[1], o[3] / n[1]];
+      };
+      const flagLike = (xx, b) => {
+        const x0 = Math.max(0, Math.floor(b[0])), y0 = Math.max(0, Math.floor(b[1])), x1 = Math.min(W, Math.ceil(b[0] + b[2])), y1 = Math.min(H, Math.ceil(b[1] + b[3]));
+        if (x1 - x0 < 2 || y1 - y0 < 2) return false;
+        let d; try { d = xx.g.getImageData(x0, y0, x1 - x0, y1 - y0).data; } catch (e) { return false; }
+        return GC.gateLike(d);
+      };
+      const appDist = (a, b) => { if (!a || !b) return 0; let mm = 0; for (let q = 0; q < 4; q++) mm = Math.max(mm, Math.abs(a[q] - b[q])); return Math.min(2.5, Math.max(0, mm - 10) / 15); };
+      const localMove = (fP, fC, M, cc, h) => {
+        if (!fP || !fC || !M) return null;
+        const Rr = Math.max(40, 4 * h), idx = [];
+        for (let i = 0; i < fP.n && idx.length < 80; i++) { const dx = fP.pts[i * 3] - cc[0], dy = fP.pts[i * 3 + 1] - cc[1]; if (dx * dx + dy * dy < Rr * Rr) idx.push(i); }
+        if (idx.length < 5) return null;
+        const sub = { n: idx.length, pts: new Float32Array(idx.length * 3), desc: new Uint32Array(idx.length * 8) };
+        idx.forEach((i, q) => { sub.pts.set(fP.pts.subarray(i * 3, i * 3 + 3), q * 3); sub.desc.set(fP.desc.subarray(i * 8, i * 8 + 8), q * 8); });
+        const mm = GC.match(sub, fC, M, Math.max(12, 0.6 * h));
+        if (mm.n < 4) return null;
+        const ex = [], ey = [];
+        for (let q = 0; q < mm.n; q++) { const p = GC.apply(M, mm.src[q * 2], mm.src[q * 2 + 1]); ex.push(mm.dst[q * 2] - p[0]); ey.push(mm.dst[q * 2 + 1] - p[1]); }
+        const med = a => a.sort((p, q) => p - q)[a.length >> 1], p = GC.apply(M, cc[0], cc[1]);
+        return [p[0] + med(ex), p[1] + med(ey)];
+      };
+      const szOf = b => Math.max(b[3], Math.min(1.1 * b[2], 1.6 * b[3]));
+      const roiFind = (xx, r, M, ds, fP, fC) => {
+        if (r.gone) return ds;
+        const stay = localMove(fP, fC, M, r.c, r.h);
+        const kk = M ? Math.sqrt(Math.abs(M[0] * M[4] - M[1] * M[3])) || 1 : 1;
+        if (M) { r.c = GC.apply(M, r.c[0], r.c[1]); r.h *= kk; if (r.hs) r.hs *= kk; if (r.still) r.still = r.still.map(b => { const q = GC.apply(M, b[0], b[1]); return [q[0], q[1], b[2] * kk]; }); }
+        const ex = [r.c[0], r.c[1]];
+        if (r.v) r.c = [r.c[0] + r.v[0], r.c[1] + r.v[1]];
+        const side = Math.min(MX, Math.max(48, r.h * (5 + Math.min(r.miss, 30) / 6)));
+        if (r.exitN && (r.c[1] - 0.25 * r.h > H || r.c[0] + 0.25 * r.h < 0 || r.c[0] - 0.25 * r.h > W || r.miss >= 2)) { r.gone = true; return ds; }
+        const all = ds.slice();
+        addNew(all, detIn(xx, r.c[0] - side / 2, r.c[1] - side / 2, side));
+        if (r.alt) {
+          const a = r.alt; a.age++;
+          if (M) { a.c = GC.apply(M, a.c[0], a.c[1]); a.h *= kk; if (a.v) a.v = [a.v[0] * kk, a.v[1] * kk]; }
+          const pre = a.c.slice(); if (a.v) a.c = [a.c[0] + a.v[0], a.c[1] + a.v[1]];
+          if (a.miss > 12 || a.age > 45 || Math.hypot(a.c[0] - r.c[0], a.c[1] - r.c[1]) < Math.max(a.h, 8)) r.alt = null;
+          else {
+            const sd = Math.min(MX, Math.max(48, a.h * (5 + Math.min(a.miss, 30) / 6))), fa = detIn(xx, a.c[0] - sd / 2, a.c[1] - sd / 2, sd);
+            addNew(all, fa);
+            let bb = null, bv = 1e9;
+            for (const b of fa) { if (b[2] < 0.28 * b[3]) continue;
+              const dd = Math.hypot(b[0] + b[2] / 2 - a.c[0], b[1] + b[3] / 2 - a.c[1]) / Math.max(a.h, 8), ss = Math.abs(Math.log(szOf(b) / Math.max(a.h, 1)));
+              if (dd < 1.6 + a.miss * 0.25 && ss < 0.6 && dd + ss < bv) { bv = dd + ss; bb = b; } }
+            if (bb) { const cc = [bb[0] + bb[2] / 2, bb[1] + bb[3] / 2], o = [cc[0] - pre[0], cc[1] - pre[1]];
+              a.v = a.v ? [0.6 * a.v[0] + 0.4 * o[0], 0.6 * a.v[1] + 0.4 * o[1]] : o; if (Math.hypot(a.v[0], a.v[1]) > 1.5 * a.h) a.v = null;
+              a.c = cc; a.h = 0.8 * a.h + 0.2 * szOf(bb); a.miss = 0; }
+            else { a.miss++; if (a.v) a.v = [a.v[0] * 0.8, a.v[1] * 0.8]; }
+          }
+        }
+        if (r.sn > 2) {   // står stille i terrenget: en tilskuer eller trener, ikke løperen
+          const grp = ds.filter(d => Math.hypot(d[0] + d[2] / 2 - ex[0], d[1] + d[3] / 2 - ex[1]) < 2.5 * Math.max(r.h, 8)).map(d => [d[0] + d[2] / 2, d[1] + d[3] / 2, d[3]]);
+          r.still = (r.still || []).concat([[ex[0], ex[1], r.h]], grp).slice(-16); r.sn = 0; r.steps = []; r.miss = 7; r.v = null; dbg.stillN = (dbg.stillN || 0) + 1; }
+        const lost = r.miss > 6;
+        const atEdge = r.c[1] < 0.3 * H || r.c[1] > 0.92 * H || r.c[0] < 0.1 * W || r.c[0] > 0.9 * W;
+        r.edgeN = atEdge ? (r.edgeN || 0) + 1 : 0;
+        r.wideN = (r.wideN || 0) + 1;
+        const wide = (lost && r.wideN % 8 === 1) || r.edgeN % 6 === 3;
+        if (wide) { const sd = Math.max(W / 3, H / 2); for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 3; tx++) addNew(all, detIn(xx, tx * W / 3 + (W / 3 - sd) / 2, ty * H / 2 + (H / 2 - sd) / 2, sd)); }
+        r.hist = (r.hist || []).map(Lb => M ? Lb.map(q => { const p = GC.apply(M, q[0], q[1]); return [p[0], p[1], q[2] * kk]; }) : Lb);
+        r.hist.push(all.map(b => [b[0] + b[2] / 2, b[1] + b[3] / 2, b[3]])); if (r.hist.length > 13) r.hist.shift();
+        const fixedN = b => { const n = r.hist.length, cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2; let cnt = 0;
+          for (const back of [6, 9, 12]) { const Lb = r.hist[n - 1 - back]; if (Lb && Lb.some(q => Math.hypot(q[0] - cx, q[1] - cy) < 0.3 * Math.max(q[2], b[3], 6) && Math.abs(Math.log(q[2] / Math.max(b[3], 1))) < 0.3)) cnt++; }
+          return cnt; };
+        const centr = b => Math.abs((b[0] + b[2] / 2) / W - 0.5) * 1.4 + Math.abs((b[1] + b[3] / 2) / H - 0.55) * 0.8;
+        const nearStill = b => (r.still || []).some(s => Math.hypot(b[0] + b[2] / 2 - s[0], b[1] + b[3] / 2 - s[1]) < 0.8 * Math.max(s[2], b[3]));
+        let best = null, bv = 1e9;
+        for (const b of all) {
+          if (b[2] < 0.28 * b[3]) continue;
+          if ((lost || r.edgeN) && nearStill(b)) continue;
+          if (fixedN(b) >= 2) { b[7] = 1; continue; }
+          const d = Math.hypot(b[0] + b[2] / 2 - r.c[0], b[1] + b[3] / 2 - r.c[1]) / Math.max(r.h, 0.8 * (r.hs || 0), 8), sz = Math.abs(Math.log(szOf(b) / Math.max(r.hs || r.h, 1)));
+          const okD = lost ? true : d < 1.6 + r.miss * 0.25, ca0 = r.app ? appDist(r.app, appOf(xx, b)) : 0;
+          if (lost && ca0 > 1.2) continue;
+          const ca = lost || d >= 0.5 ? ca0 : ca0 * Math.min(1, Math.max(0.3, (Math.min(b[3], r.h) - 6) / 14));
+          const upr = Math.max(0, 0.6 - b[2] / b[3]) / 0.3 * (lost ? 0.8 : 0.3);
+          const v = d * (lost ? 0.15 : 1) + sz + ca + upr + (flagLike(xx, b) ? 0.6 : 0);
+          if (okD && sz < (r.known ? 0.45 + Math.min(r.miss, 10) * 0.03 + (lost ? 0.3 : 0) + (d < 0.5 && r.h < 30 ? 0.25 : 0) : 1.4) && v < bv) { bv = v; best = b; }
+        }
+        let swap = false;
+        if (best && !lost && wide && r.edgeN) {
+          let alt = null, av = centr(best) - 0.35;
+          for (const b of all) {
+            if (b === best || iou(b, best) > 0.05 || b[2] < 0.28 * b[3] || b[4] < 0.4 || fixedN(b) >= 2) continue;
+            if (Math.abs(Math.log(b[3] / Math.max(r.h, 1))) > 0.5 || (r.app && appDist(r.app, appOf(xx, b)) > 1)) continue;
+            if (centr(b) < av) { av = centr(b); alt = b; }
+          }
+          if (alt) { swap = true; r.still = (r.still || []).concat([[best[0] + best[2] / 2, best[1] + best[3] / 2, best[3]]]).slice(-6); best = alt; }
+        }
+        if (best) {
+          const cc = [best[0] + best[2] / 2, best[1] + best[3] / 2];
+          const jumped = swap || (lost && Math.hypot(cc[0] - r.c[0], cc[1] - r.c[1]) > 2 * Math.max(r.h, 8));
+          if (jumped) { r.still = (r.still || []).concat([[ex[0], ex[1], r.h]]).slice(-6); r.steps = []; r.sn = 0; r.v = null; }
+          else {
+            if (stay && !r.miss) r.steps = (r.steps || []).concat([Math.min(0.5, Math.hypot(cc[0] - stay[0], cc[1] - stay[1]) / Math.max(best[3], 8))]).slice(-10);
+            const sum = r.steps && r.steps.length >= 10 ? r.steps.reduce((a, b) => a + b, 0) : 9;
+            r.sn = sum < 0.6 ? (r.sn || 0) + 1 : 0;
+            r.v = [(cc[0] - ex[0]) * 0.6, (cc[1] - ex[1]) * 0.6]; if (Math.hypot(r.v[0], r.v[1]) > 1.5 * best[3]) r.v = null; }
+          { const vx = r.v ? r.v[0] : 0, vy = r.v ? r.v[1] : 0, big = best[3] > 0.3 * H || !M || Math.abs(M[2]) + Math.abs(M[5]) < 3;
+            const out = (best[1] + best[3] > H - 2 && vy > 0) || (big && best[0] < 2 && vx < 0) || (big && best[0] + best[2] > W - 2 && vx > 0);
+            r.exitN = out ? (r.exitN || 0) + 1 : 0; }
+          r.c = cc; r.h = best[3]; r.hs = r.hs ? 0.85 * r.hs + 0.15 * szOf(best) : szOf(best); r.known = true; r.miss = 0;
+          if (!all.some(o => o !== best && iou(o, best) > 0.05)) { const ap = appOf(xx, best); if (ap) r.app = r.app ? r.app.map((v, q) => 0.85 * v + 0.15 * ap[q]) : ap; }
+          if (!r.sn) best[5] = 1; else best[6] = 1;
+        } else { r.miss++; if (r.v) r.v = [r.v[0] * 0.8, r.v[1] * 0.8]; }
+        return all;
+      };
+      const gray = () => { const d = g.getImageData(0, 0, W, H).data, o = new Uint8Array(W * H); for (let i = 0, j = 0; j < o.length; i += 4, j++) o[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8; return { w: W, h: H, d: o }; };
+      const skipOf = ds => (px, py) => ds.some(d => { const mg = 0.25 * d[3]; return px > d[0] - mg && px < d[0] + d[2] + mg && py > d[1] - mg && py < d[1] + d[3] + mg; });
+      const thr = Math.max(2.5, MX / 220), I3 = GC.I3();
+      const foot = b => [b[0] + b[2] / 2, b[1] + b[3]];
+      const dt = 1 / 15, N = Math.max(2, Math.floor((tEnd - t0) / dt) + 1);
+      const start = [mark.x * k, mark.y * k];
+      const dets = [], F = [], Ms = [];
+      let roi = null, bA = null, Mprev = I3;
+      const tm = dbg.tm = { get: 0, det: 0, feat: 0, reg: 0, roi: 0 }; let tq = 0; const lap = q => { const n2 = performance.now(); tm[q] += n2 - tq; tq = n2; };
+      // ---- 1) analysen: finn løperen i hvert bilde ----
+      for (let j = 0; j < N; j++) {
+        if (R.cancel) throw new Error("avbrutt");
+        tq = performance.now();
+        const t = t0 + j * dt, img = await src.get(t); x.img = img; lap("get");
+        g.drawImage(img, 0, 0, W, H);
+        const gr = gray();
+        let ds = detect(); lap("det");
+        if (j === 0) {   // løperen du trykket på
+          const near = ds.concat(detIn(x, start[0] - MX * 0.12, start[1] - MX * 0.12, MX * 0.24)).filter(b => b[2] > 0.2 * b[3]);
+          let bd = null, bs = 1e9; for (const b of near) { const dd = Math.hypot(b[0] + b[2] / 2 - start[0], b[1] + b[3] / 2 - start[1]) / Math.max(b[3], 10); if (dd < 1.3 && dd < bs) { bs = dd; bd = b; } }
+          bA = bd; dbg.pick = bd ? bd.slice(0, 4).map(Math.round) : null;
+          roi = { c: bd ? [bd[0] + bd[2] / 2, bd[1] + bd[3] / 2] : start.slice(), h: bd ? bd[3] : Math.min(W, H) * 0.06, known: !!bd, miss: 0 };
+          if (bd && !ds.some(q => iou(q, bd) > 0.5)) ds.push([...bd.slice(0, 4), 0.9]);
+        }
+        const f = GC.features(gr, skipOf(ds), 300); lap("feat");
+        let M = null;
+        if (j) {
+          let r = GC.ransac(GC.match(F[j - 1], f, Mprev, MX * 0.12), thr, W, H);
+          if (!r.H || r.inl < 14) { const r2 = GC.ransac(GC.match(F[j - 1], f, null, 0), thr, W, H, 500); if (r2.H && r2.inl > (r.inl || 0)) r = r2; }
+          M = r.H && r.inl >= 10 ? GC.norm(r.H) : Mprev; Mprev = M;
+        }
+        lap("reg");
+        ds = roiFind(x, roi, M, ds, F[j - 1], f);
+        for (const b of ds) { b[8] = appOf(x, b); b[9] = flagLike(x, b) ? 1 : 0; }
+        dets.push(ds); F.push(f); Ms.push(M);
+        // sporingen så langt bestemmer hvor søket leter (som i Dobbel)
+        if (j % 3 === 2) {
+          const tr = GC.track2(dets, W, H, start, Ms);
+          let q = j; while (q >= 0 && (!tr[q] || tr[q].interp)) q--;
+          if (q >= 0) { const b = tr[q], gap = j - q;
+            if (roi.gone) { const edge = b[1] + b[3] > H - 3 || b[0] < 3 || b[0] + b[2] > W - 3; if (!(edge && gap <= 6)) { roi.c = [b[0] + b[2] / 2, b[1] + b[3] / 2]; roi.h = roi.hs = b[3]; roi.miss = 0; roi.v = null; roi.exitN = 0; roi.gone = false; roi.steps = []; roi.sn = 0; } }
+            else if (gap <= 10 && Math.hypot(roi.c[0] - b[0] - b[2] / 2, roi.c[1] - b[1] - b[3] / 2) > 2 * Math.max(b[3], 8)) roi.alt = { c: [b[0] + b[2] / 2, b[1] + b[3] / 2], h: szOf(b), v: null, miss: Math.min(gap, 6), age: 0 };
+          }
+        }
+        lap("roi");
+        if (j % 2 === 0) liveDraw(img, VW, VH, roi.gone ? null : [roi.c[0] / k, roi.c[1] / k, roi.h * 0.75 / k]);
+        prog(0.03 + 0.57 * (j + 1) / N, T(`Følger løperen … ${fmt(j * dt)} s av ${fmt(tEnd - t0)} s`, `Following the skier … ${fmt(j * dt)} s of ${fmt(tEnd - t0)} s`));
+        if (j % 3 === 0) await new Promise(r => setTimeout(r, 0));
+      }
+      const NF = dets.length;
+      GC.track2.back = true; GC.track2.backMax = 0.09; GC.track2.wide = true;
+      const tr = GC.track2(dets, W, H, start, Ms);
+      dbg.frames = NF; dbg.real = tr.filter(b => b && !b.interp).length; dbg.boxes = tr.map(b => b ? b.slice(0, 4).map(Math.round).concat(b.interp ? ["i"] : []) : null);
+      dbg.tA = Math.round(performance.now() - T0);
+      if (dbg.real < 6) throw Object.assign(new Error("for kort"), { user: T("Fant ikke løperen lenge nok til å lage seriebilder. Trykk midt på løperen, gjerne etter å ha zoomet inn.", "Could not follow the skier long enough to make a sequence. Tap the middle of the skier, preferably after zooming in.") });
+
+      // ---- 2) filmen: bildene av løperen legges inn mens videoen spilles ----
+      const big = matchMedia("(pointer: coarse)").matches ? 1280 : 1920;
+      const osc = Math.min(1, big / Math.max(VW, VH)), OW = Math.round(VW * osc / 2) * 2, OH = Math.round(VH * osc / 2) * 2, ko = OW / W;
+      const pc = await K.pickCodec(OW, OH); if (!pc) throw Object.assign(new Error("kodek"), { user: T("Nettleseren kan ikke lage video.", "The browser cannot make video.") });
+      const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: pc.mux, width: OW, height: OH, frameRate: 30 }, fastStart: "in-memory" });
+      let err = null; const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => { err = e; } });
+      enc.configure(pc.cfg);
+      const oc = Object.assign(document.createElement("canvas"), { width: OW, height: OH }), og = oc.getContext("2d");
+      og.imageSmoothingQuality = "high";
+      const U = Math.min(OW, OH) / 100, who = el.runner.value.trim();
+      const label = () => {
+        if (window.avLogoDraw) try { window.avLogoDraw(og, OW, U); } catch (e) {}
+        const txt = [who, T("Seriebilder", "Sequence")].filter(Boolean).join(" · ");
+        og.font = `600 ${3.4 * U}px "Barlow", system-ui, sans-serif`; const tw = og.measureText(txt).width;
+        og.fillStyle = "rgba(0,0,0,.62)"; og.fillRect(0, OH - 6 * U, tw + 4 * U, 6 * U);
+        og.fillStyle = "#fff"; og.textBaseline = "middle"; og.textAlign = "left"; og.fillText(txt, 2 * U, OH - 3 * U);
+      };
+      const snaps = [];
+      const n0 = b => Math.round(clamp(Math.max(b[2], b[3]) * 1.7 / k, 48, 480));
+      const cropOf = b => { const side = Math.max(b[2], b[3]) * 1.7 / k, cx = (b[0] + b[2] / 2) / k, cy = (b[1] + b[3] * 0.5) / k; return { x: cx - side / 2, y: cy - side / 2, side }; };
+      const finishSnap = (s, img, withBg) => {
+        const crop = s.crop; let bg = null;
+        if (withBg) try {   // bakgrunnen: samme sted i løypa i bildet nå, da løperen har kjørt videre
+          const map = (u, v) => { const X = (crop.x + u / s.n * crop.side) * k, Y = (crop.y + v / s.n * crop.side) * k, p = GC.apply(s.Hc, X, Y); return [p[0] / k, p[1] / k]; };
+          const A = affine(map, s.n), bc = Object.assign(document.createElement("canvas"), { width: s.n, height: s.n }), bgc = bc.getContext("2d", { willReadFrequently: true });
+          bgc.setTransform(new DOMMatrix(A).inverse()); bgc.drawImage(img, 0, 0); bgc.setTransform(1, 0, 0, 1, 0, 0);
+          bg = bgc.getImageData(0, 0, s.n, s.n);
+        } catch (e) { bg = null; }
+        const hx = s.box[2] / 2 / (crop.side * k) * s.n, hy = s.box[3] / 2 / (crop.side * k) * s.n;
+        s.cut = cutout(m, s.img, { x: 0, y: 0, side: s.n }, s.n, bg, Math.max(hx, hy * 0.35), hy); s.bg = !!bg; s.img = null; s.pend = false;
+      };
+      const step = (j, img) => {   // analysebilde j: kamerabevegelse for hvert bilde av løperen, og nytt bilde når løperen har flyttet seg nok
+        const M = Ms[j] || I3, f = F[j];
+        for (const s of snaps) s.Hc = GC.norm(GC.mul(M, s.Hc));
+        let refined = 0;
+        for (const s of snaps.slice().sort((a, b) => (a.ref || 0) - (b.ref || 0))) {
+          if (refined >= 2) break;
+          const q = GC.apply(s.Hc, ...foot(s.box)); if (q[0] < -0.2 * W || q[0] > 1.2 * W || q[1] < -0.2 * H || q[1] > 1.3 * H) continue;
+          const r = GC.ransac(GC.match(s.f, f, s.Hc, MX * 0.035), thr, W, H); refined++; s.ref = j;
+          if (r.H && r.inl >= 25) { const q2 = GC.apply(r.H, ...foot(s.box)); if (Math.hypot(q2[0] - q[0], q2[1] - q[1]) < MX * 0.03) s.Hc = GC.norm(r.H); }
+        }
+        for (const s of snaps) s.Hj = j;
+        const b = tr[j], real = b && !b.interp;
+        if (b) for (const s of snaps) if (s.pend && s.j < j) {
+          const q = GC.apply(s.Hc, ...foot(s.box)), dd = Math.hypot(foot(b)[0] - q[0], foot(b)[1] - q[1]) / b[3];
+          if (dd > 1.3 || j - s.j > 30) finishSnap(s, img, true);
+        }
+        if (!real) return;
+        const last = snaps[snaps.length - 1], t = t0 + j * dt;
+        let need = !last;
+        if (last) { const q = GC.apply(last.Hc, ...foot(last.box)), mv = Math.hypot(foot(b)[0] - q[0], foot(b)[1] - q[1]) / b[3];
+          need = mv >= GAP[R.gap] || (t - last.t >= TMAX[R.gap] && mv >= 0.3 * GAP[R.gap]); }
+        // løperen helt nær kameraet eller delvis ute av bildet: ingen bilder der (de dekker løypa og blir utsmurt når kameraet sveiper)
+        if (need && b[3] < 0.4 * H && b[1] > 1 && b[1] + b[3] < H - 1 && b[0] > -0.1 * b[2] && b[0] + b[2] < W + 0.1 * b[2]) {
+          const crop = cropOf(b), n = n0(b), ic = Object.assign(document.createElement("canvas"), { width: n, height: n });
+          ic.getContext("2d").drawImage(img, crop.x, crop.y, crop.side, crop.side, 0, 0, n, n);
+          snaps.push({ j, t, box: b.slice(0, 4), f, Hc: I3.slice(), crop, n, img: ic, pend: true });
+        }
+      };
+      const pos = [];   // for hvert filmbilde: [nr, x, y, radius] for hvert bilde av løperen som vises (til «Lag vinkelbilde»)
+      const drawSnaps = (j, fr) => {   // ferdige bilder, plassert med kamerabevegelsen (mellom analysebilde j og j + 1)
+        const Mn = Ms[j + 1] || I3, P = [];
+        for (const s of snaps) {
+          if (!s.cut) continue;
+          const a = s.Hc, bH = fr > 0 ? GC.mul(Mn, a) : a;
+          const mp = (u, v) => { const X = (s.crop.x + u / s.n * s.crop.side) * k, Y = (s.crop.y + v / s.n * s.crop.side) * k, p = GC.apply(a, X, Y), q = GC.apply(bH, X, Y);
+            return [(p[0] + (q[0] - p[0]) * fr) * ko, (p[1] + (q[1] - p[1]) * fr) * ko]; };
+          const A = affine(mp, s.n);
+          // kamerabevegelsen har gått galt for dette bildet (strukket eller skjevt): vis det ikke mer
+          const s0 = s.crop.side * ko * k / s.n, ca = Math.hypot(A[0], A[1]), cb = Math.hypot(A[2], A[3]);
+          if (s.dead || !(ca > 0.5 * s0 && ca < 2 * s0 && cb > 0.5 * s0 && cb < 2 * s0 && Math.max(ca, cb) < 1.4 * Math.min(ca, cb))) { s.dead = true; continue; }
+          og.setTransform(A[0], A[1], A[2], A[3], A[4], A[5]); og.drawImage(s.cut, 0, 0); og.setTransform(1, 0, 0, 1, 0, 0);
+          const h2 = s.n / 2; P.push(snaps.indexOf(s), A[0] * h2 + A[2] * h2 + A[4], A[1] * h2 + A[3] * h2 + A[5], s.box[3] * ko * 0.6 * ca / s0);
+        }
+        return Float32Array.from(P);
+      };
+      const HOLD = 45, us = Math.round(1e6 / 30), NO = 2 * (NF - 1) + 1;
+      const frame = async (i, keyEvery) => {
+        const fr = new VideoFrame(oc, { timestamp: i * us, duration: us });
+        enc.encode(fr, { keyFrame: i % keyEvery === 0 }); fr.close();
+        while (enc.encodeQueueSize > 4) await new Promise(res => setTimeout(res, 4));
+      };
+      // filmen har 30 bilder i sekundet og analysen 15: annethvert filmbilde er et analysebilde (samme tidspunkt som i analysen)
+      for (let i = 0; i < NO && !err; i++) {
+        if (R.cancel) throw new Error("avbrutt");
+        const j = i >> 1, odd = i & 1, t = odd ? t0 + (j + 0.5) * dt : t0 + j * dt;
+        const img = await src.get(t);
+        if (!odd) step(j, img);
+        og.drawImage(img, 0, 0, OW, OH);
+        pos[i] = drawSnaps(j, odd && j + 1 < NF ? 0.5 : 0);
+        label();
+        await frame(i, 60);
+        if (i % 2 === 0) liveDraw(oc, OW, OH, null);
+        prog(0.6 + 0.38 * (i + 1) / NO, T(`Lager seriebilder-video … ${Math.round(100 * (i + 1) / NO)} % · ${snaps.length} bilder`, `Making the sequence video … ${Math.round(100 * (i + 1) / NO)} % · ${snaps.length} images`));
+      }
+      // til slutt står hele serien stille i halvannet sekund (bilder uten bakgrunn ennå gjøres ferdige)
+      { let any = false; for (const s of snaps) if (s.pend) { finishSnap(s, null, false); any = true; }
+        if (any) { og.drawImage(await src.get(t0 + (NF - 1) * dt), 0, 0, OW, OH); pos[NO] = drawSnaps(NF - 1, 0); label(); } else pos[NO] = pos[NO - 1]; }
+      for (let i = 0; i < HOLD && !err; i++) await frame(NO + i, 30);
+      await enc.flush(); enc.close();
+      if (err) throw err;
+      muxer.finalize();
+      R.blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
+      dbg.snaps = snaps.length; dbg.bg = snaps.filter(s => s.bg).length; dbg.snapT = snaps.map(s => +(s.t - t0).toFixed(2));
+      dbg.tTot = Math.round(performance.now() - T0); dbg.bytes = R.blob.size; dbg.out = [OW, OH, NO + HOLD];
+      // til «Lag vinkelbilde»: hvor hvert bilde av løperen er i originalvideoen (tid og midten av løperen i videoens piksler)
+      R.sel = window.avSerSel = { OW, OH, NO, pos, snaps: snaps.map(s => ({ t: s.t, x: (s.box[0] + s.box[2] / 2) / k, y: (s.box[1] + s.box[3] / 2) / k, w: s.box[2] / k, h: s.box[3] / k })) };   // 1.10.39: også størrelsen
+      R.name = ([T("Athleteview seriebilder", "Athleteview sequence"), who, new Date().toISOString().slice(0, 10)].filter(Boolean).join(" ") + ".mp4").replace(/[\\/:*?"<>|]+/g, "-");
+      if (who && window.avAddRoster) window.avAddRoster([who]);
+      showResult();
+      say(T(`Ferdig: ${snaps.length} bilder av løperen på ${Math.round(dbg.tTot / 1000)} s. Spill av, trykk «Lagre video», eller trykk «Velg bilde for vinkler».`, `Done: ${snaps.length} images of the skier in ${Math.round(dbg.tTot / 1000)} s. Play it, tap «Save video», or tap «Pick image for angles».`));
+    } catch (e) {
+      console.warn("seriebilder", e);
+      if (e && e.message === "avbrutt") say(T("Avbrutt.", "Cancelled."));
+      else say(e && e.user ? e.user : T("Kunne ikke lage seriebilder: ", "Could not make the sequence: ") + (e && e.message || e), true);
+      E.showVideo(); E.v.pause(); E.v.currentTime = t0;
+    } finally {
+      if (src) src.close();
+      try { if (wake) await wake.release(); } catch (e) {}
+      R.busy = false; el.prog.hidden = true; liveShow(false); ui();
+    }
+  }
+  el.go.addEventListener("click", run);
+  // trykk på løperen: analysen starter når den venter på valget
+  // et trykk på løperen gjør også bildet til startpunkt
+  E.onMark(() => { if (R.mode !== "ser" || R.busy || !E.S.mark) return; const mk = E.S.mark;
+    R.pick = { x: mk.x, y: mk.y, t: mk.t }; R.start = mk.t; if (R.end != null && R.end < R.start + 0.5) R.end = null;
+    if (!R.pickWait) ask("✓ " + T("Løper valgt · startpunkt", "Skier chosen · start point") + " " + fmt(R.start) + " s", true, 2500);
+    ui();
+    if (R.pickWait) { R.pickWait = false; ask("✓ " + T("Løper valgt. Trykk «Analyser videoen»", "Skier chosen. Tap «Analyse the video»"), true, 4000);
+      say(T("Løperen er valgt. Trykk «Analyser videoen» når start (og eventuelt slutt) er satt.", "The skier is chosen. Tap «Analyse the video» when the start (and optionally the end) is set.")); } });
+
+  // ---------- vinkelbilde (1.10.34): vinkler i ett bilde, enten bildet du står på eller et av bildene i serien ----------
+  // Etter analysen: trykk «Lag vinkelbilde», og trykk på et av bildene av løperen (røde ringer). Bildet hentes fra originalvideoen
+  // i full kvalitet, Enkel finner løperen der bildet var, zoomer inn og tegner vinklene. «‹ Tilbake til seriebildene» går tilbake.
+  function vidRect() { const W = el.rv.clientWidth || 1, H = el.rv.clientHeight || 1, sc = Math.min(W / R.sel.OW, H / R.sel.OH); return { sc, ox: (W - R.sel.OW * sc) / 2, oy: (H - R.sel.OH * sc) / 2 }; }
+  function pickFrame() { const i = Math.max(0, Math.round(el.rv.currentTime * 30)); return R.sel.pos[Math.min(i, R.sel.NO)] || new Float32Array(0); }
+  // 1.10.35: hele serien vises uten ringer; bildet du trykker på får en grønn ring, og «Lag vinkelbilde» lager vinkelbildet
+  function pickDraw() {
+    if (!R.picking || !R.sel) return;
+    const d = Math.min(2, window.devicePixelRatio || 1) * (PZ.z < 1.5 ? 1 : PZ.z < 2.5 ? 2 : 3),   // i trinn: nytt lerret bare ved trinnskifte (minne på iPhone)
+      cw = el.pick.clientWidth || 1, ch = el.pick.clientHeight || 1, q = vidRect(), lz = 1 / PZ.z;
+    if (el.pick.width !== Math.round(cw * d) || el.pick.height !== Math.round(ch * d)) { el.pick.width = Math.round(cw * d); el.pick.height = Math.round(ch * d); }
+    const g = el.pick.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cw, ch);
+    if (R.selIdx == null) return;
+    const P = pickFrame();
+    for (let i = 0; i < P.length; i += 4) { if (P[i] !== R.selIdx) continue;
+      const x = q.ox + P[i + 1] * q.sc, y = q.oy + P[i + 2] * q.sc, rr = Math.max(14 * lz, P[i + 3] * q.sc * 1.15);
+      g.strokeStyle = "rgba(0,0,0,.55)"; g.lineWidth = 6 * lz; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = "#2fd16f"; g.lineWidth = 3.5 * lz; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.stroke(); }
+  }
+  // 1.10.40: zoom når du velger bilde: 1×/2×/3×, klyp med to fingre, dra for å flytte, dobbelttrykk for å zoome inn/ut
+  const PZ = { z: 1, tx: 0, ty: 0 };
+  // 1.10.40: siden selv er klypt/forstørret på iPhone (ser ut som om den glir ut i bredden): tilbake til 1×
+  function unZoomPage() {
+    try { const mv = document.querySelector('meta[name="viewport"]'); if (mv && window.visualViewport && visualViewport.scale > 1.01) { const c0 = mv.content; mv.content = c0 + ", maximum-scale=1"; setTimeout(() => { mv.content = c0; }, 400); } } catch (e) {}
+  }
+  function pzApply() {
+    const W = el.pick.clientWidth || 1, H = el.pick.clientHeight || 1;
+    PZ.z = clamp(PZ.z, 1, 4); PZ.tx = clamp(PZ.tx, W - W * PZ.z, 0); PZ.ty = clamp(PZ.ty, H - H * PZ.z, 0);
+    const tf = PZ.z > 1.001 ? `translate(${PZ.tx}px, ${PZ.ty}px) scale(${PZ.z})` : "";
+    el.rv.style.transform = tf; el.pick.style.transform = tf;
+    for (const b of el.pzs) b.setAttribute("aria-pressed", String(Math.abs(Number(b.dataset.spz) - PZ.z) < 0.05));
+    if (!PZ.raf) PZ.raf = requestAnimationFrame(() => { PZ.raf = 0; pickDraw(); });
+  }
+  function pzTo(z, cx, cy) {   // zoom til z rundt punktet (cx, cy) i stage-piksler (synlig)
+    const W = el.pick.clientWidth || 1, H = el.pick.clientHeight || 1;
+    if (cx == null) { cx = W / 2; cy = H / 2; }
+    const ux = (cx - PZ.tx) / PZ.z, uy = (cy - PZ.ty) / PZ.z;
+    PZ.z = clamp(z, 1, 4); PZ.tx = cx - ux * PZ.z; PZ.ty = cy - uy * PZ.z; pzApply();
+  }
+  function pzReset() { PZ.z = 1; PZ.tx = 0; PZ.ty = 0; el.rv.style.transform = ""; el.pick.style.transform = ""; for (const b of el.pzs) b.setAttribute("aria-pressed", String(b.dataset.spz === "1")); }
+  for (const b of el.pzs) b.addEventListener("click", () => {
+    const z = Number(b.dataset.spz);
+    // zoom rundt valgt bilde hvis et er valgt, ellers midt i det du ser
+    let cx = null, cy = null;
+    if (R.selIdx != null) { const P = pickFrame(), q = vidRect(); for (let i = 0; i < P.length; i += 4) if (P[i] === R.selIdx) { cx = (q.ox + P[i + 1] * q.sc) * PZ.z + PZ.tx; cy = (q.oy + P[i + 2] * q.sc) * PZ.z + PZ.ty; } }
+    if (cx != null) { const W = el.pick.clientWidth, H = el.pick.clientHeight, ux = (cx - PZ.tx) / PZ.z, uy = (cy - PZ.ty) / PZ.z; PZ.z = z; PZ.tx = W / 2 - ux * z; PZ.ty = H / 2 - uy * z; pzApply(); }
+    else pzTo(z);
+  });
+  function pickOn(on) {
+    R.picking = on; el.pick.hidden = !on; R.selIdx = null;
+    pzReset(); el.pzWrap.hidden = !on; el.rateWrap.hidden = on;
+    if (on) unZoomPage();
+    el.rv.controls = !on;   // 1.10.39: Safari legger ellers avspillingsknapper og mørk skygge over serien
+    el.ang.innerHTML = on ? T("Avbryt", "Cancel") : `<span class="l-no">Velg bilde for vinkler</span><span class="l-en" lang="en">Pick image for angles</span>`;
+    el.angGo.hidden = !on; el.angGo.disabled = true; el.save.hidden = on;
+    if (on) { requestAnimationFrame(pickDraw); ask(T("Trykk på bildet av løperen du vil ha vinkler på", "Tap the image of the skier you want the angles of")); }
+    else ask("");
+  }
+  el.rv.addEventListener("seeked", pickDraw); el.rv.addEventListener("timeupdate", pickDraw); window.addEventListener("resize", pickDraw);
+  el.ang.addEventListener("click", () => {
+    if (R.picking) { pickOn(false); say(""); return; }
+    if (!R.sel) return;
+    el.rv.pause();
+    if (el.rv.duration) el.rv.currentTime = Math.max(0, el.rv.duration - 0.05);   // hele serien (slutten av videoen)
+    pickOn(true);
+    say(T("Trykk på bildet av løperen du vil ha vinkler på. Zoom med 2×/3×, klyp eller dobbelttrykk, og dra for å flytte. Det valgte bildet får en grønn ring. Trykk så «Lag vinkelbilde».", "Tap the image of the skier you want the angles of. Zoom with 2×/3×, pinch or double-tap, and drag to move. The chosen image gets a green ring. Then tap «Make angle image»."));
+  });
+  function pickAt(clientX, clientY) {
+    if (!R.picking || !R.sel) return;
+    const b = el.pick.getBoundingClientRect(), q = vidRect(), x = (clientX - b.left) / PZ.z, y = (clientY - b.top) / PZ.z, P = pickFrame();
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < P.length; i += 4) { const dd = Math.hypot(q.ox + P[i + 1] * q.sc - x, q.oy + P[i + 2] * q.sc - y);
+      if (dd < Math.max(22 / PZ.z, P[i + 3] * q.sc * 1.3) && dd < bd) { bd = dd; best = P[i]; } }
+    if (best < 0) { say(T("Trykk midt på et av bildene av løperen. Zoom inn (2×, 3× eller klyp) for å treffe lettere.", "Tap the middle of one of the images of the skier. Zoom in (2×, 3× or pinch) to hit it more easily.")); return; }
+    R.selIdx = best; el.angGo.disabled = false; pickDraw();
+    ask(T("Bilde valgt. Trykk «Lag vinkelbilde»", "Image chosen. Tap «Make angle image»"), true);
+    say(T("Bildet er valgt (grønn ring). Trykk «Lag vinkelbilde», eller trykk på et annet bilde.", "The image is chosen (green ring). Tap «Make angle image», or tap another image."));
+  }
+  {   // trykk velger, dra flytter (når zoomet), to fingre klyper, dobbelttrykk zoomer inn/ut
+    const pts = new Map(); let g0 = null, moved = false, lastTap = 0;
+    const st = () => { const b = el.pick.parentElement.getBoundingClientRect(); return b; };
+    el.pick.addEventListener("pointerdown", e => {
+      if (!R.picking) return; e.preventDefault();
+      try { el.pick.setPointerCapture(e.pointerId); } catch (x) {}
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const b = st(), a = [...pts.values()];
+      if (a.length === 1) { moved = false; g0 = { x: a[0].x, y: a[0].y, tx: PZ.tx, ty: PZ.ty, z: PZ.z }; }
+      else if (a.length === 2) { moved = true; const cx = (a[0].x + a[1].x) / 2 - b.left, cy = (a[0].y + a[1].y) / 2 - b.top;
+        g0 = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1, z: PZ.z, ux: (cx - PZ.tx) / PZ.z, uy: (cy - PZ.ty) / PZ.z }; }
+    });
+    el.pick.addEventListener("pointermove", e => {
+      if (!pts.has(e.pointerId) || !g0) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const b = st(), a = [...pts.values()];
+      if (a.length >= 2 && g0.d) { const cx = (a[0].x + a[1].x) / 2 - b.left, cy = (a[0].y + a[1].y) / 2 - b.top, d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+        PZ.z = clamp(g0.z * d / g0.d, 1, 4); PZ.tx = cx - g0.ux * PZ.z; PZ.ty = cy - g0.uy * PZ.z; pzApply(); }
+      else if (a.length === 1 && g0.d == null) { const dx = a[0].x - g0.x, dy = a[0].y - g0.y;
+        if (Math.hypot(dx, dy) > 8) moved = true;
+        if (moved && PZ.z > 1.001) { PZ.tx = g0.tx + dx; PZ.ty = g0.ty + dy; pzApply(); } }
+    });
+    const up = e => {
+      if (!pts.has(e.pointerId)) return;
+      const p = pts.get(e.pointerId); pts.delete(e.pointerId);
+      if (pts.size === 1) { const a = [...pts.values()][0]; g0 = { x: a.x, y: a.y, tx: PZ.tx, ty: PZ.ty, z: PZ.z }; return; }
+      if (pts.size) return;
+      g0 = null;
+      if (moved || e.type === "pointercancel") return;
+      const now = performance.now();
+      if (now - lastTap < 320) {   // dobbelttrykk: zoom inn 2× der du trykket, eller ut igjen
+        lastTap = 0; const b = st(); pzTo(PZ.z > 1.001 ? 1 : 2, p.x - b.left, p.y - b.top); return; }
+      lastTap = now; pickAt(p.x, p.y);
+    };
+    el.pick.addEventListener("pointerup", up); el.pick.addEventListener("pointercancel", up);
+  }
+  el.angGo.addEventListener("click", () => { if (!R.picking || R.selIdx == null) return; const sn = R.sel.snaps[R.selIdx]; pickOn(false); angleOf(sn); });
+  async function angleOf(sn) {
+    const S = E.S; R.fromSeq = true;
+    el.rv.pause(); el.rv.hidden = true; el.res.hidden = true;
+    E.showVideo();
+    await new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } };
+      E.v.addEventListener("seeked", fin, { once: true }); setTimeout(fin, 4000); E.v.currentTime = sn.t; });
+    // 1.10.39: vent til bildet faktisk vises (Safari), og gi Enkel løperens boks fra serien, så den ikke tar en annen løper
+    if (E.v.requestVideoFrameCallback) await new Promise(res => { let ok = false; const go = () => { if (!ok) { ok = true; res(); } }; E.v.requestVideoFrameCallback(go); setTimeout(go, 300); });
+    S.mark = { x: sn.x, y: sn.y, t: E.v.currentTime };
+    S.markBox = sn.w ? { x: sn.x - sn.w / 2, y: sn.y - sn.h / 2, w: sn.w, h: sn.h, t: S.mark.t } : null;
+    if (el.runner.value.trim()) E.els.runner.value = el.runner.value.trim();
+    await E.analyze();
+    if (E.els.result.hidden) {   // fant ikke leddene: tilbake til seriebildene
+      if (E.hideMiss) E.hideMiss();
+      showResult(); el.rv.pause(); el.rv.currentTime = Math.max(0, el.rv.duration - 0.05);
+      say(T("Fant ikke leddene til løperen i dette bildet. Trykk «Velg bilde for vinkler» og velg et annet bilde.", "Could not find the skier's joints in this image. Tap «Pick image for angles» and pick another image."), true);
+    }
+  }
+  // vinkelbilde av bildet du står på (før analysen)
+  el.ang0.addEventListener("click", () => { if (!E.S.ready || R.busy) return; R.fromSeq = false; E.S.markBox = null; ask(""); el.badge.hidden = true; if (el.runner.value.trim()) E.els.runner.value = el.runner.value.trim(); E.analyze(); });
+  E.onResult(() => { el.view.classList.add("serangle"); ask(""); el.badge.hidden = true; unZoomPage();
+    E.els.save.textContent = T("Lagre vinkelbilde", "Save angle image");
+    E.els.toVideo.textContent = R.fromSeq && R.blob ? T("‹ Tilbake til seriebildene", "‹ Back to the sequence") : T("‹ Tilbake til video", "‹ Back to video"); });
+  E.onVideo(() => { el.view.classList.remove("serangle"); setTimeout(() => { ui(); }, 0); });
+  E.els.toVideo.addEventListener("click", () => { if (R.fromSeq && R.blob) { R.fromSeq = false; showResult(); say(""); } });
+
+  function showResult() {
+    el.view.classList.remove("serangle"); ask(""); el.badge.hidden = true; unZoomPage();
+    R.url = R.url || URL.createObjectURL(R.blob);
+    if (el.rv.getAttribute("src") !== R.url) el.rv.src = R.url;
+    el.rv.hidden = false; el.res.hidden = false; el.opt.hidden = true;
+    E.v.hidden = true; E.els.hint.hidden = true; E.els.clock.hidden = true; E.els.ctl.hidden = true; el.ctl.hidden = true;
+    for (const x of el.rates) x.setAttribute("aria-pressed", String(x.dataset.srate === "1"));
+    el.rv.playbackRate = 1; el.rv.play().catch(() => {});
+    setTimeout(() => wideScan("seriebilder ferdig"), 800);
+  }
+
+  el.save.addEventListener("click", async () => {
+    if (!R.blob) return;
+    const filename = R.name, blob = R.blob, file = new File([blob], filename, { type: "video/mp4" });
+    if (window.avShareFirst() && navigator.canShare && navigator.canShare({ files: [file] })) {
+      say(T("Velg «Lagre video» i menyen for å legge den i bilderullen.", "Choose «Save Video» in the menu to put it in the camera roll."));
+      try { await navigator.share({ files: [file] }); say(T("Ferdig.", "Done.")); return; }
+      catch (e) { if (e.name === "AbortError") { say(T("Lagring avbrutt.", "Saving cancelled.")); return; } }
+    }
+    { const r = await window.avSavePick(blob, filename, "video/mp4", "mp4", "Video");
+      if (r === "abort") { say(T("Lagring avbrutt.", "Saving cancelled.")); return; }
+      if (r) { say(T(`Lagret som «${r === true ? filename : r}».`, `Saved as «${r === true ? filename : r}».`)); return; } }
+    if (window.avDownloads) {
+      try { await window.avDownloads.save({ filename, data: blob }); say(T("Videoen er lastet ned som ", "The video has been downloaded as ") + filename + "."); return; }
+      catch (e) { if (e && e.code === "declined") { say(T("Lagring avbrutt.", "Saving cancelled.")); return; } }
+    }
+    const a = document.createElement("a"); a.href = R.url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    say(T("Videoen lastes ned som ", "The video is downloaded as ") + filename + ".");
+  });
+
+  // 1.10.42: «Lagre vinkelbilde» rett under bildet, sammen med endringsknappene
+  try { E.els.ctl2.appendChild(E.els.save); } catch (e) {}
+
+  // 1.10.42: bredde-sjekk på mobil. På iPhone blir siden (rammen) av og til bredere enn skjermen, men vi får det ikke til i testene.
+  // Når det skjer, finner vi hva som krever bredden (minste bredde over skjermbredden) og viser det i en liten melding,
+  // så et skjermbilde viser årsaken. window.avWideScanOff = true slår det av.
+  function wideScan(tag) {
+    try {
+      if (window.avWideScanOff) return;
+      const SW = Math.min(screen.width, screen.height) <= 500 ? (innerWidth > innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)) : 0;
+      if (!SW) return;
+      const docW = document.documentElement.scrollWidth, vw = innerWidth, vs = window.visualViewport ? visualViewport.scale : 1;
+      if (docW <= SW + 2 && vw <= SW + 2 && vs < 1.02) return;
+      const out = [];
+      if (vw > SW + 2 || docW > SW + 2) {
+        const all = [...document.body.querySelectorAll("*")].filter(e => e.offsetParent !== null && e.offsetWidth > 40);
+        for (const e of all) {
+          const cs = getComputedStyle(e); if (cs.position === "fixed" || cs.display === "inline" || cs.display === "contents") continue;
+          const stretch = /^(block|flex|grid|list-item|flow-root)$/.test(cs.display) && cs.position !== "absolute" && cs.float === "none";
+          const ow = e.getBoundingClientRect().width;
+          const w0 = e.style.width, mw = e.style.maxWidth; e.style.maxWidth = "none"; e.style.width = "min-content";
+          let m = e.getBoundingClientRect().width; e.style.width = w0; e.style.maxWidth = mw;
+          const pw = e.parentElement ? e.parentElement.clientWidth : 0;
+          if (!stretch && !(pw && Math.abs(ow - pw) < 2)) m = Math.max(m, ow);   // (fyller bare forelderen, f.eks. video med width 100 %: ikke årsak)   // fast bredde (knapper, felt, inline-block): bredden den har
+          if (m > SW - 8) out.push({ e, m });
+        }
+        // bare de innerste (ingen av barna er selv på lista)
+        const inner = out.filter(a => !out.some(b => b !== a && a.e.contains(b.e)));
+        out.length = 0; for (const a of inner.sort((x, y) => y.m - x.m).slice(0, 4)) out.push(a);
+      }
+      const nm = e => (e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/)[0] : "")) + (e.parentElement && e.parentElement.id ? " i #" + e.parentElement.id : "");
+      let inFrame = false; try { inFrame = window !== window.top; } catch (e) { inFrame = true; }
+      const vv = window.visualViewport;
+      const txt = `Bredde-sjekk (${tag}): side ${docW} px, ramme ${vw} px (${document.documentElement.clientWidth}), skjerm ${SW} px, synlig ${vv ? Math.round(vv.width) + " px fra " + Math.round(vv.offsetLeft) : "?"}, zoom ${vs.toFixed(2)}, dpr ${window.devicePixelRatio || 1}, ${inFrame ? "i ramme" : "egen side"}` + (out.length ? ". Krever bredde: " + out.map(a => nm(a.e) + " " + Math.round(a.m) + " px").join(", ") : ". Ingen enkeltdel krever bredden.");
+      console.warn(txt);
+      try { (window.avWideLog || []).push({ tag: "scan " + tag, txt }); } catch (e) {}
+      let box = document.getElementById("serWideNote");
+      if (!box) { box = Object.assign(document.createElement("p"), { id: "serWideNote" }); box.style.cssText = "font-size:12px;line-height:1.35;color:#8a4b00;background:#fff4e0;border-radius:8px;padding:6px 8px;margin:8px 0;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box"; E.els.msg.after(box); }
+      box.textContent = txt;
+    } catch (e) {}
+  }
+  window.avWideScan = wideScan;
+  E.onReady && E.onReady(() => setTimeout(() => wideScan("video lastet"), 800));
+  E.onResult(() => setTimeout(() => wideScan("vinkelbilde"), 600));
+  setTimeout(() => wideScan("åpnet"), 1500);
+
+  setMode("ser");   // 1.10.34: Enkel er én tjeneste, Seriebilder, med vinkelbilde før og etter analysen
 })();
 </script>
 
@@ -9160,7 +10174,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.30 · 29.11.2026";
+  const AV_VERSION = "1.10.42 · 01.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? "Version " : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
