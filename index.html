@@ -9973,7 +9973,7 @@ const GhostCore = (() => {
   });
   function pickOn(on) {
     R.picking = on; el.pick.hidden = !on; R.selIdx = null;
-    pzReset(); el.pzWrap.hidden = !on; el.rateWrap.hidden = on;
+    pzReset(); el.pzWrap.hidden = !on; el.rateWrap.hidden = on; pickPts.clear();
     if (on) unZoomPage();
     el.rv.controls = !on;   // 1.10.39: Safari legger ellers avspillingsknapper og mørk skygge over serien
     el.ang.innerHTML = on ? T("Avbryt", "Cancel") : `<span class="l-no">Velg bilde for vinkler</span><span class="l-en" lang="en">Pick image for angles</span>`;
@@ -9988,24 +9988,26 @@ const GhostCore = (() => {
     el.rv.pause();
     if (el.rv.duration) el.rv.currentTime = Math.max(0, el.rv.duration - 0.05);   // hele serien (slutten av videoen)
     pickOn(true);
-    say(T("Trykk på bildet av løperen du vil ha vinkler på. Zoom med 2×/3×, klyp eller dobbelttrykk, og dra for å flytte. Det valgte bildet får en grønn ring. Trykk så «Lag vinkelbilde».", "Tap the image of the skier you want the angles of. Zoom with 2×/3×, pinch or double-tap, and drag to move. The chosen image gets a green ring. Then tap «Make angle image»."));
+    say(T("Trykk på bildet av løperen du vil ha vinkler på. Zoom med 2×/3× eller klyp, og dra for å flytte. Det valgte bildet får en grønn ring. Trykk så «Lag vinkelbilde».", "Tap the image of the skier you want the angles of. Zoom with 2×/3× or pinch, and drag to move. The chosen image gets a green ring. Then tap «Make angle image»."));
   });
+  const pickPts = new Map();
   function pickAt(clientX, clientY) {
     if (!R.picking || !R.sel) return;
     const b = el.pick.getBoundingClientRect(), q = vidRect(), x = (clientX - b.left) / PZ.z, y = (clientY - b.top) / PZ.z, P = pickFrame();
     let best = -1, bd = 1e9;
     for (let i = 0; i < P.length; i += 4) { const dd = Math.hypot(q.ox + P[i + 1] * q.sc - x, q.oy + P[i + 2] * q.sc - y);
-      if (dd < Math.max(22 / PZ.z, P[i + 3] * q.sc * 1.3) && dd < bd) { bd = dd; best = P[i]; } }
+      if (dd < Math.max(34 / PZ.z, P[i + 3] * q.sc * 1.6) && dd < bd) { bd = dd; best = P[i]; } }   // 1.10.43: romsligere, nærmeste vinner
     if (best < 0) { say(T("Trykk midt på et av bildene av løperen. Zoom inn (2×, 3× eller klyp) for å treffe lettere.", "Tap the middle of one of the images of the skier. Zoom in (2×, 3× or pinch) to hit it more easily.")); return; }
     R.selIdx = best; el.angGo.disabled = false; pickDraw();
     ask(T("Bilde valgt. Trykk «Lag vinkelbilde»", "Image chosen. Tap «Make angle image»"), true);
     say(T("Bildet er valgt (grønn ring). Trykk «Lag vinkelbilde», eller trykk på et annet bilde.", "The image is chosen (green ring). Tap «Make angle image», or tap another image."));
   }
   {   // trykk velger, dra flytter (når zoomet), to fingre klyper, dobbelttrykk zoomer inn/ut
-    const pts = new Map(); let g0 = null, moved = false, lastTap = 0;
+    const pts = pickPts; let g0 = null, moved = false;
     const st = () => { const b = el.pick.parentElement.getBoundingClientRect(); return b; };
     el.pick.addEventListener("pointerdown", e => {
       if (!R.picking) return; e.preventDefault();
+      if (e.isPrimary) pts.clear();   // 1.10.43: første finger: glem gamle fingre (en tapt «slipp» ga ellers knip i stedet for trykk)
       try { el.pick.setPointerCapture(e.pointerId); } catch (x) {}
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const b = st(), a = [...pts.values()];
@@ -10020,7 +10022,7 @@ const GhostCore = (() => {
       if (a.length >= 2 && g0.d) { const cx = (a[0].x + a[1].x) / 2 - b.left, cy = (a[0].y + a[1].y) / 2 - b.top, d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
         PZ.z = clamp(g0.z * d / g0.d, 1, 4); PZ.tx = cx - g0.ux * PZ.z; PZ.ty = cy - g0.uy * PZ.z; pzApply(); }
       else if (a.length === 1 && g0.d == null) { const dx = a[0].x - g0.x, dy = a[0].y - g0.y;
-        if (Math.hypot(dx, dy) > 8) moved = true;
+        if (Math.hypot(dx, dy) > (PZ.z > 1.001 ? 12 : 30)) moved = true;
         if (moved && PZ.z > 1.001) { PZ.tx = g0.tx + dx; PZ.ty = g0.ty + dy; pzApply(); } }
     });
     const up = e => {
@@ -10030,10 +10032,7 @@ const GhostCore = (() => {
       if (pts.size) return;
       g0 = null;
       if (moved || e.type === "pointercancel") return;
-      const now = performance.now();
-      if (now - lastTap < 320) {   // dobbelttrykk: zoom inn 2× der du trykket, eller ut igjen
-        lastTap = 0; const b = st(); pzTo(PZ.z > 1.001 ? 1 : 2, p.x - b.left, p.y - b.top); return; }
-      lastTap = now; pickAt(p.x, p.y);
+      pickAt(p.x, p.y);   // 1.10.43: hvert trykk velger (dobbelttrykk-zoom fjernet, den tok trykk nr. 2)
     };
     el.pick.addEventListener("pointerup", up); el.pick.addEventListener("pointercancel", up);
   }
@@ -10130,9 +10129,10 @@ const GhostCore = (() => {
       const txt = `Bredde-sjekk (${tag}): side ${docW} px, ramme ${vw} px (${document.documentElement.clientWidth}), skjerm ${SW} px, synlig ${vv ? Math.round(vv.width) + " px fra " + Math.round(vv.offsetLeft) : "?"}, zoom ${vs.toFixed(2)}, dpr ${window.devicePixelRatio || 1}, ${inFrame ? "i ramme" : "egen side"}` + (out.length ? ". Krever bredde: " + out.map(a => nm(a.e) + " " + Math.round(a.m) + " px").join(", ") : ". Ingen enkeltdel krever bredden.");
       console.warn(txt);
       try { (window.avWideLog || []).push({ tag: "scan " + tag, txt }); } catch (e) {}
-      let box = document.getElementById("serWideNote");
-      if (!box) { box = Object.assign(document.createElement("p"), { id: "serWideNote" }); box.style.cssText = "font-size:12px;line-height:1.35;color:#8a4b00;background:#fff4e0;border-radius:8px;padding:6px 8px;margin:8px 0;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box"; E.els.msg.after(box); }
-      box.textContent = txt;
+      if (window.avWideShow) {   // 1.10.43: vises ikke lenger (Sølve), bare i analysedata/konsoll; window.avWideShow = true viser den
+        let box = document.getElementById("serWideNote");
+        if (!box) { box = Object.assign(document.createElement("p"), { id: "serWideNote" }); box.style.cssText = "font-size:12px;line-height:1.35;color:#8a4b00;background:#fff4e0;border-radius:8px;padding:6px 8px;margin:8px 0;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box"; E.els.msg.after(box); }
+        box.textContent = txt; }
     } catch (e) {}
   }
   window.avWideScan = wideScan;
@@ -10174,7 +10174,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.42 · 01.12.2026";
+  const AV_VERSION = "1.10.43 · 01.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? "Version " : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
