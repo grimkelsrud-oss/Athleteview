@@ -22,13 +22,30 @@ window.avSavePick = async function (blob, filename, mime, ext, desc) {   // 1.10
     var w = await h.createWritable(); await w.write(blob); await w.close(); return h.name || true; }
   catch (e) { return e && e.name === "AbortError" ? "abort" : false; } };</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover, shrink-to-fit=no">
 <meta name="description" content="Sammenlign to alpinløpere side om side. Velg to videoer, synk startpunktet og lagre som én video.">
 <meta name="theme-color" content="#14202b">
 <style>
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 body { margin: 0; }
 [hidden] { display: none !important; }
+
+/* 1.10.49: tidsgraf under ghost-videoen */
+.tgraf { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 10px 8px; background: var(--bg); }
+.tgraf[hidden] { display: none; }
+.tg-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.tg-head h3 { margin: 0; font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 1.05rem; }
+.tg-end { font-weight: 700; font-size: .95rem; }
+.tg-cv { display: block; width: 100%; height: 190px; touch-action: pan-y; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+@media (min-width: 700px) { .tg-cv { height: 220px; } }
+.tg-keys { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tg-keys .tg-kl { font-size: .85rem; color: var(--muted); font-weight: 600; width: 100%; }
+.tg-key { font: 600 .9rem var(--body); color: #fff; border: 0; border-radius: 8px; min-height: 36px; padding: 0 12px; cursor: pointer; }
+.tg-key small { font-weight: 500; opacity: .85; margin-left: 4px; }
+.tg-bar { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.tg-play { flex: none; width: 44px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 700 1rem var(--body); cursor: pointer; }
+.tg-now { font-size: .9rem; font-weight: 600; }
+.tg-note { margin: 0; font-size: .82rem; color: var(--muted); line-height: 1.4; }
 </style>
 <title>Athleteview</title>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="67d1c902-92c7-417c-8e78-24a6d1221eb7" data-domains="www.athleteview.no,athleteview.no"></script>
@@ -2575,6 +2592,20 @@ h1.avh1 { cursor: pointer; }
 dialog.about .faqsec.fvol { display: none; }
 html.avvol dialog.about .faqsec.fvol { display: block; }
 </style>
+<style>
+/* 1.10.48: bredde2-patch.py – siden skal aldri bli bredere enn skjermen på mobil */
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1023px) {
+  .wrap { overflow-x: clip; grid-template-columns: minmax(0, 1fr); }
+  .wrap > *, .view > *, #singleView > *, .herorow, .herotxt, .herovids, .clockrow, .controls, .startstep, .sstep, .serrow { min-width: 0; max-width: 100%; }
+  .herorow { grid-template-columns: minmax(0, 1fr); }
+  .clockrow input[type=range], .serstep input[type=range] { min-width: 0; }
+  #busy, #pickRun, #zoom, .mprog, .konto-toast { max-width: 100vw; }
+  #duoView, #saveCard { grid-template-columns: minmax(0, 1fr); }
+}
+canvas, video { min-width: 0; }
+.tgraf, #saveCard { grid-template-columns: minmax(0, 1fr); }
+.tg-cv { max-width: 100%; }
+</style>
 </head>
 <body>
 
@@ -3541,6 +3572,7 @@ html.avvol dialog.about .faqsec.fvol { display: block; }
     <p class="note" id="kindNote" hidden><b>Ghost:</b> Løper B legges inn i bildet til A, der B faktisk var i løypa i samme øyeblikk, og bildet zoomer inn på løperne. Begge videoene må være filmet fra samme sted, og startpunktet bør settes i starten. Før analysen trykker du på løper A og løper B i startbildet. Med linjer tegnes sporet etter skiene til A (rød) og B (blå) de siste 3 sekundene. Det tar gjerne 1–4 minutter. Alt skjer på enheten din, ingenting lastes opp.</p>
     <p class="note" id="makeNote" hidden></p>
     <video id="result" playsinline controls hidden></video>
+    <div class="tgraf" id="tgraf" hidden></div>
     <div class="row">
       <button class="btn primary" id="save" type="button" hidden>Lagre video</button>
     </div>
@@ -5468,6 +5500,7 @@ const GhostCore = (() => {
     pause();
   }
   function done(blob, ext) {
+    try { if (window.avStep) window.avStep("D:ferdig", { mb: blob.size / 1048576 }); } catch (e) {}
     els.stop.hidden = true; els.bar.hidden = true;
     st.resultBlob = blob; st.ext = ext;
     if (st.resultUrl) URL.revokeObjectURL(st.resultUrl);
@@ -7181,6 +7214,7 @@ const GhostCore = (() => {
       [P.A, P.B].map(p => p.k + ": " + (p.fs ? `fil (${p.fs.codec}${p.fs.sw ? ", programvare" : ", maskinvare"}${p.fs.ok ? "" : ", falt tilbake"}, ${p.fs.resets} starter${p.fs.misses ? `, ${p.fs.misses} omstart` : ""}${p.fs.check ? `, sjekk ${p.fs.check.d}/${p.fs.check.lum}/${p.fs.check.rep ?? "-"}` : ""}${p.fs.staleBad ? ", samme bilde" : ""}${p.fs.missBad ? ", mister bilder" : ""})` : "avspiller" + (p.fsWhy ? ` (${p.fsWhy})` : ""))).join(" · ") + (GH.gapN ? ` · hullsøk ${GH.gapOk}/${GH.gapOk + GH.gapBad} hull, ${GH.gapN} bilder, ${((GH.T.gap || 0) / 1000).toFixed(1)} s` : "") + (GH.exactN ? ` · nøyaktige bilder ${GH.exactN}${GH.freshWait ? `, ventet ${GH.freshWait}` : ""}${GH.freshMove ? `, byttet ${GH.freshMove}` : ""}${GH.freshRe ? `, hoppet på nytt ${GH.freshRe}` : ""}${GH.freshRev ? `, lastet på nytt ${GH.freshRev}` : ""}` : "") + " · " +
       Object.entries(GH.T).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)} s`).join(" · ");
     muxer.finalize();
+    try { if (window.avTimeGraph) window.avTimeGraph({ gap: G.gap, gs: GH.step, vs: step, frames: i, names: [nm("A"), nm("B")] }); } catch (e) { console.warn("tidsgraf", e); }   // 1.10.49: tidsgraf
     done(new Blob([muxer.target.buffer], { type: "video/mp4" }), "mp4");
     if (st.posterBlob) { try { if (st.posterUrl) URL.revokeObjectURL(st.posterUrl); st.posterUrl = URL.createObjectURL(st.posterBlob); els.result.poster = st.posterUrl; } catch (e) {} st.posterBlob = null; }
     // 1.9.48: analysedata kan lastes ned og sendes til feilsøking (sporingsboksene, kamerabevegelse, sikkerhet; ingen bilder)
@@ -9862,6 +9896,7 @@ const GhostCore = (() => {
     if (tEnd - t0 < 0.6) { say(T("Det er for lite video etter startpunktet. Velg et tidligere startpunkt.", avDE("There is too little video after the start point. Choose an earlier start point.")), true); return; }
     const mark = { x: R.pick.x, y: R.pick.y };
     R.busy = true; R.cancel = false; hideResult(); ask(""); ui();
+    try { if (window.avStep) window.avStep("S:start", { gap: R.gap, len: tEnd - t0 }); } catch (e) {}
     unZoomPage();   // klypt side på iPhone: tilbake til vanlig størrelse
     try { if (window.avWideNote) window.avWideNote("seriebilder start"); } catch (e) {}
     try { E.els.stage.scrollIntoView({ block: "center" }); } catch (e) {}   // fremdriften vises på videoen
@@ -10194,10 +10229,12 @@ const GhostCore = (() => {
       R.sel = window.avSerSel = { OW, OH, NO, pos, snaps: snaps.map(s => ({ t: s.t, x: (s.box[0] + s.box[2] / 2) / k, y: (s.box[1] + s.box[3] / 2) / k, w: s.box[2] / k, h: s.box[3] / k })) };   // 1.10.39: også størrelsen
       R.name = ([T("Athleteview seriebilder", avDE("Athleteview sequence")), who, new Date().toISOString().slice(0, 10)].filter(Boolean).join(" ") + ".mp4").replace(/[\\/:*?"<>|]+/g, "-");
       if (who && window.avAddRoster) window.avAddRoster([who]);
+      try { if (window.avStep) window.avStep("S:ferdig", { n: snaps.length }); } catch (e) {}
       showResult();
       say(T(`Ferdig: ${snaps.length} bilder av løperen på ${Math.round(dbg.tTot / 1000)} s. Spill av, trykk «Lagre video», eller trykk «Velg bilde for vinkler».`, avDEf(`Done: {0} images of the skier in {1} s. Play it, tap «Save video», or tap «Pick image for angles».`, [snaps.length, Math.round(dbg.tTot / 1000)])));
     } catch (e) {
       console.warn("seriebilder", e);
+      try { if (window.avStep) window.avStep(e && e.message === "avbrutt" ? "S:avbrutt" : "S:feil", { msg: String(e && (e.user || e.message) || e) }); } catch (e2) {}
       if (e && e.message === "avbrutt") say(T("Avbrutt.", avDE("Cancelled.")));
       else say(e && e.user ? e.user : T("Kunne ikke lage seriebilder: ", avDE("Could not make the sequence: ")) + (e && e.message || e), true);
       E.showVideo(); E.v.pause(); E.v.currentTime = t0;
@@ -10526,6 +10563,7 @@ const GhostCore = (() => {
 (function () {
   var q = [];
   function send(n, d) {
+    if (window.avStatShow && window.avStatShow(n, d) === true) return;
     if (window.umami && typeof window.umami.track === "function") { try { window.umami.track(n, d); } catch (e) {} }
     else if (q.length < 50) q.push([n, d]);
   }
@@ -10538,7 +10576,7 @@ const GhostCore = (() => {
     var b = document.querySelector('.tabs button[aria-selected="true"]');
     return (b && NAMES[b.dataset.view]) || "Dobbel";
   }
-  function lang() { return (typeof AVL !== "undefined" && AVL) ? "en" : "no"; }
+  function lang() { return (typeof AVDE !== "undefined" && AVDE) ? "de" : (typeof AVL !== "undefined" && AVL) ? "en" : "no"; }
   function track(n, extra) {
     var d = { modus: modus(), sprak: lang() };
     if (extra) for (var k in extra) d[k] = extra[k];
@@ -11447,6 +11485,490 @@ const GhostCore = (() => {
   // lenke rett til en tjeneste: #dobbel / #singel
   const hsh = (location.hash || "").toLowerCase();
   if (hsh === "#dobbel") go("duoView"); else if (hsh === "#singel") go("singleView"); else showHome();
+})();
+</script>
+<script>
+/* 1.10.48: bredde2-patch.py – vakt mot at siden blir bredere enn skjermen (iPhone), også i testlenkens ramme og i Dobbel */
+(function () {
+  if (Math.min(screen.width, screen.height) > 520) return;   // bare mobil
+  var meta = document.querySelector('meta[name="viewport"]'), orig = meta ? meta.getAttribute("content") : "", last = 0, n = 0, shown = "", top = true;
+  try { top = window.top === window; } catch (e) { top = false; }
+  function devW() { var a = screen.width, b = screen.height; return innerWidth > innerHeight ? Math.max(a, b) : Math.min(a, b); }
+  function nm(e) { return (e.id ? "#" + e.id : e.tagName.toLowerCase() + (typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\s+/)[0] : "")) + (e.parentElement && e.parentElement.id ? " i #" + e.parentElement.id : ""); }
+  function culprits(SW) {
+    var H = document.documentElement, B = document.body, hs = H.getAttribute("style"), bs = B.getAttribute("style"), out = [];
+    H.style.width = SW + "px"; H.style.maxWidth = SW + "px"; H.style.overflow = "visible"; B.style.overflow = "visible"; B.style.maxWidth = SW + "px";
+    try {
+      var hits = [], all = B.querySelectorAll("*");
+      for (var i = 0; i < all.length; i++) { var e = all[i]; if (e.id === "avWideBox" || e.ownerSVGElement) continue; var r = e.getBoundingClientRect(); if (!r.width || !r.height) continue; if (r.right > SW + 1 || r.left < -1) hits.push({ e: e, r: r }); }
+      var inner = hits.filter(function (x) { return !hits.some(function (y) { return y !== x && x.e.contains(y.e); }); });
+      inner.slice(0, 5).forEach(function (x) { var cs = getComputedStyle(x.e), ex = "";
+        if (x.e.tagName === "CANVAS") ex = " lerret " + x.e.width + "×" + x.e.height; if (x.e.tagName === "VIDEO") ex = " video " + x.e.videoWidth + "×" + x.e.videoHeight;
+        out.push(nm(x.e) + " " + Math.round(x.r.left) + "–" + Math.round(x.r.right) + (cs.position !== "static" ? " " + cs.position : "") + (cs.whiteSpace !== "normal" ? " " + cs.whiteSpace : "") + ex); });
+    } catch (e) {}
+    finally { if (hs == null) H.removeAttribute("style"); else H.setAttribute("style", hs); if (bs == null) B.removeAttribute("style"); else B.setAttribute("style", bs); }
+    return out;
+  }
+  function show(txt) {
+    if (window.avWideBoxOff || txt === shown) return; shown = txt;
+    var box = document.getElementById("avWideBox");
+    if (!box) { box = document.createElement("div"); box.id = "avWideBox"; box.setAttribute("role", "status");
+      box.style.cssText = "position:fixed;left:8px;bottom:8px;width:calc(100vw - 16px);max-width:" + (devW() - 16) + "px;box-sizing:border-box;z-index:99999;font:12px/1.35 system-ui,sans-serif;color:#5a3200;background:#ffe9c7;border:1px solid #e0a040;border-radius:8px;padding:6px 26px 6px 8px;overflow-wrap:anywhere;box-shadow:0 2px 10px rgba(0,0,0,.2)";
+      var x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Lukk"); x.style.cssText = "position:absolute;right:2px;top:0;border:0;background:none;font:20px/1 sans-serif;color:#5a3200;padding:4px 6px";
+      x.onclick = function () { box.remove(); window.avWideBoxOff = true; }; box.appendChild(x); box.appendChild(document.createElement("span")); document.body.appendChild(box); }
+    box.lastChild.textContent = txt;
+  }
+  function check(tag) {
+    var SW = devW(), docW = document.documentElement.scrollWidth, vw = innerWidth;
+    if (!(SW > 200) || (docW <= SW + 2 && vw <= SW + 2)) return;
+    var now = Date.now(); if (now - last < 4000) return; last = now; n++;
+    var c = culprits(SW), vv = window.visualViewport;
+    var txt = "Bredde-sjekk (" + tag + "): side " + docW + " px, ramme " + vw + " px, skjerm " + SW + " px, zoom " + (vv ? vv.scale.toFixed(2) : "?") + ", " + (top ? "egen side" : "i ramme") + ". " + (c.length ? "Stikker ut: " + c.join(", ") + "." : "Ingenting stikker ut i skjermbredden.");
+    try { console.warn(txt); if (window.avWideLog) { window.avWideLog.push({ tag: "vakt " + tag, txt: txt }); if (window.avWideLog.length > 12) window.avWideLog.splice(2, 1); } } catch (e) {}
+    show(txt);
+    if (top && meta && n <= 20) { meta.setAttribute("content", "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover"); setTimeout(function () { meta.setAttribute("content", orig); }, 400); }
+  }
+  window.avWideGuard = check;
+  addEventListener("resize", function () { check("endret størrelse"); });
+  setInterval(function () { if (!document.hidden) check("underveis"); }, 1500);
+})();
+</script>
+<script>
+/* ---- statistikk per steg (Umami) ---- */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var DEBUG = /[?&]stat=1\b/.test(location.search);
+  try { if (localStorage.getItem("av.stat") === "1") DEBUG = true; } catch (e) {}
+  var LOG = window.avStatLog = [];
+  var box = null;
+  function show(n, d) {
+    LOG.push([new Date().toISOString().slice(11, 19), n, d]); if (LOG.length > 100) LOG.shift();
+    if (!DEBUG) return;
+    try { console.info("[statistikk]", n, JSON.stringify(d || {})); } catch (e) {}
+    if (!box) {
+      box = document.createElement("div");
+      box.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:99999;max-width:min(94vw,460px);max-height:22vh;overflow:hidden;opacity:.9;background:rgba(20,32,43,.92);color:#fff;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre-wrap;word-break:break-word";
+      box.title = "Statistikk (bare synlig med ?stat=1)";
+      document.body.appendChild(box);
+    }
+    var line = document.createElement("div");
+    line.textContent = LOG[LOG.length - 1][0] + "  " + n + (d ? "  " + JSON.stringify(d) : "");
+    box.appendChild(line); box.scrollTop = box.scrollHeight;
+  }
+  window.avStatShow = DEBUG ? function (n, d) { show(n, d); return true; } : function (n, d) { show(n, d); };
+
+  /* ---- enhet, plattform og oppløsning (ingen personopplysninger) ---- */
+  var ua = navigator.userAgent || "";
+  var iPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var plattform = /iPhone|iPod/.test(ua) ? "iPhone" : iPad ? "iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /Linux|CrOS/.test(ua) ? "Linux" : "annet";
+  var enhet = (/iPhone|iPod/.test(ua) || (/Android/.test(ua) && /Mobile/.test(ua))) ? "mobil" : (iPad || /Android/.test(ua)) ? "nettbrett" : "PC";
+  var nettleser = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "annet";
+  function res(v) {
+    if (!v || !v.videoWidth) return "ukjent";
+    var m = Math.max(v.videoWidth, v.videoHeight);
+    return m >= 3000 ? "4K" : m >= 1800 ? "HD 1080" : m >= 1200 ? "HD 720" : "lavere";
+  }
+  function tid(s) {
+    return s < 15 ? "under 15 s" : s < 30 ? "15–30 s" : s < 60 ? "30–60 s" : s < 120 ? "1–2 min" : s < 240 ? "2–4 min" : s < 480 ? "4–8 min" : "over 8 min";
+  }
+  function feil(m) {
+    return String(m || "ukjent").replace(/«[^»]*»|"[^"]*"|'[^']*'/g, "…").replace(/\S+\.(mp4|mov|m4v|webm|avi|jpe?g|png)\b/gi, "…").replace(/\s+/g, " ").trim().slice(0, 70);
+  }
+  function lang() { return (typeof AVDE !== "undefined" && AVDE) ? "de" : (typeof AVL !== "undefined" && AVL) ? "en" : "no"; }
+  function base(extra) {
+    var d = { enhet: enhet, plattform: plattform, nettleser: nettleser, sprak: lang() };
+    if (extra) for (var k in extra) if (extra[k] !== undefined) d[k] = extra[k];
+    return d;
+  }
+  function send(n, extra) {
+    var d = base(extra);
+    if (window.avStatShow && window.avStatShow(n, d) === true) return;   /* feilsøking: vis bare */
+    if (window.umami && typeof window.umami.track === "function") { try { window.umami.track(n, d); } catch (e) {} return; }
+    q.push([n, d]); if (q.length > 50) q.shift();
+    if (!timer) timer = setInterval(flush, 1500);
+  }
+  var q = [], timer = null, tries = 0;
+  function flush() {
+    if (window.umami && typeof window.umami.track === "function") {
+      while (q.length) { var x = q.shift(); try { window.umami.track(x[0], x[1]); } catch (e) {} }
+      clearInterval(timer); timer = null; tries = 0; return;
+    }
+    if (++tries > 40) { clearInterval(timer); timer = null; tries = 0; }
+  }
+  var now = function () { return Date.now(); };
+  var secs = function (t0) { return t0 ? Math.max(0, Math.round((now() - t0) / 100) / 10) : 0; };
+  function store(o) { try { if (o) sessionStorage.setItem("av.statrun", JSON.stringify(o)); else sessionStorage.removeItem("av.statrun"); } catch (e) {} }
+
+  /* ---- analyse som ble brutt (siden lastet på nytt under analysen, f.eks. krasj på iPhone) ---- */
+  try {
+    var old = JSON.parse(sessionStorage.getItem("av.statrun") || "null");
+    if (old && now() - old.t < 30 * 60 * 1000) {
+      setTimeout(function () {
+        if (D.run && D.run.active || S.run && S.run.active) return;
+        store(null);
+        send(old.m + " 4 Analyse brutt", { type: old.type, kilde: old.kilde, tid: tid((now() - old.t) / 1000), grunn: old.ph ? "siden lukket eller lastet på nytt" : "fanen krasjet (trolig minne)" });
+      }, 1500);
+    } else store(null);
+  } catch (e) {}
+
+  /* ======================= DOBBEL ======================= */
+  var D = { loaded: { A: null, B: null }, step1: 0, ssBtn: false, run: null };
+  function dobbelKilde() {
+    var a = res($("vA")), b = res($("vB"));
+    return a === b ? a : [a, b].sort().join(" + ");
+  }
+  function dobbelType() {
+    var g = document.querySelector('#saveCard [data-kind="ghost"][aria-pressed="true"]');
+    if (!g) return "Side om side";
+    var l = $("withLines");
+    return l && l.checked ? "Ghost med linjer" : "Ghost";
+  }
+  function fart() {
+    var c = document.querySelector('#duoView [data-rate][aria-pressed="true"]') || document.querySelector('[data-rate][aria-pressed="true"]');
+    return c ? (c.dataset.rate === "1" ? "1×" : c.dataset.rate === "0.5" ? "½×" : c.dataset.rate === "0.25" ? "¼×" : c.dataset.rate) : "ukjent";
+  }
+  ["A", "B"].forEach(function (k) {
+    var inp = $("file" + k), v = $("v" + k);
+    if (!inp || !v) return;
+    inp.addEventListener("change", function () { if (inp.files && inp.files.length) D.loaded[k] = "venter"; }, true);
+    v.addEventListener("loadedmetadata", function () {
+      if (D.loaded[k] !== "venter") { if (!D.loaded[k]) D.loaded[k] = "ok"; else return; }
+      D.loaded[k] = "ok";
+      if (D.loaded.A === "ok" && D.loaded.B === "ok" && !(D.run && D.run.active)) {
+        D.step1 = now(); D.ssBtn = false;
+        send("Dobbel 1 Videoer valgt", { kilde: dobbelKilde() });
+      }
+    });
+  });
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest("#startStep [data-ss], #duoView .zbtn[data-zoom]")) D.ssBtn = true;
+    var mk = t.closest("#make");
+    if (mk && !mk.disabled && !(D.run && D.run.active)) {
+      var type = dobbelType(), kilde = dobbelKilde();
+      var ds = null; try { ds = window.avDuoStart && window.avDuoStart(); } catch (e2) {}
+      var satt = ds ? (ds[0].set && ds[1].set ? (D.ssBtn ? "Sett start" : "dra") : (ds[0].set || ds[1].set) ? "bare én satt" : "ikke satt") : (D.ssBtn ? "Sett start" : "dra");
+      if (D.step1) send("Dobbel 2 Startsted satt", { metode: satt, tid: tid(secs(D.step1)) });
+      D.step1 = 0;
+      D.run = { active: true, t: now(), type: type, kilde: kilde, stopped: false, hidden: false, pickT: 0, pickS: 0 };
+      store({ m: "Dobbel", t: D.run.t, type: type, kilde: kilde });
+      send("Dobbel 3 Analyse startet", { type: type, fart: fart(), kilde: kilde });
+      return;
+    }
+    if (D.run && D.run.active && t.closest("#stop, #busyStop")) D.run.stopped = true;
+    if (D.run && D.run.active && t.closest("#prCancel")) D.run.pickCancel = true;
+    var sv = t.closest("#save");
+    if (sv && !sv.hidden && D.last) send("Dobbel 5 Video lagret", { type: D.last.type, kilde: D.last.kilde });
+  }, true);
+  /* «Trykk på løper» (ghost): hvor lenge brukeren bruker, så det ikke regnes som analysetid */
+  var pr = $("pickRun");
+  if (pr && window.MutationObserver) new MutationObserver(function () {
+    if (!D.run || !D.run.active) return;
+    if (!pr.hidden && !D.run.pickT) { D.run.pickT = now(); D.run.pickCancel = false; }
+    else if (pr.hidden && D.run.pickT) {
+      var s = secs(D.run.pickT); D.run.pickS += s; D.run.pickT = 0;
+      send("Dobbel 3 Trykk på løper", { type: D.run.type, tid: tid(s), utfall: D.run.pickCancel ? "hoppet over/avbrutt" : "valgt" });
+    }
+  }).observe(pr, { attributes: true, attributeFilter: ["hidden"] });
+  function dobbelEnd(name, extra) {
+    var r = D.run; if (!r || !r.active) return;
+    r.active = false; store(null);
+    var total = secs(r.t), work = Math.max(0, total - r.pickS);
+    var d = { type: r.type, kilde: r.kilde, tid: tid(work), sek: Math.round(work), skjult: r.hidden ? "ja" : "nei" };
+    if (extra) for (var k in extra) d[k] = extra[k];
+    send(name, d);
+    D.last = { type: r.type, kilde: r.kilde };
+  }
+  /* feil vises i #msg med klassen err */
+  var msg = $("msg");
+  if (msg && window.MutationObserver) new MutationObserver(function () {
+    if (D.run && D.run.active && msg.classList.contains("err")) dobbelEnd("Dobbel 4 Analyse feil", { feil: feil(msg.textContent) });
+  }).observe(msg, { attributes: true, attributeFilter: ["class"], childList: true, characterData: true, subtree: true });
+
+  /* ======================= SINGEL ======================= */
+  var S = { pending: false, step1: 0, run: null };
+  var sf = $("sFile"), sv0 = $("sV");
+  if (sf) sf.addEventListener("change", function () { if (sf.files && sf.files.length) S.pending = true; }, true);
+  if (sv0) sv0.addEventListener("loadedmetadata", function () {
+    if (!S.pending) return; S.pending = false; S.step1 = now();
+    send("Singel 1 Video valgt", { kilde: res(sv0) });
+  });
+  var GAPN = { 1: "tett", 2: "middels", 3: "glissen" };
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    var b;
+    if ((b = t.closest("#serStop")) && S.run && S.run.active) S.run.stopped = true;
+    if ((b = t.closest("#serSave")) && S.last) send("Singel 4 Video lagret", { kilde: S.last.kilde });
+    if ((b = t.closest("#serAngGo")) && !b.disabled && !b.hidden) send("Singel 5 Vinkelbilde laget", { fra: "seriebildene" });
+    if ((b = t.closest("#serAng0")) && !b.disabled) send("Singel 5 Vinkelbilde laget", { fra: "bare vinkler" });
+    if ((b = t.closest("#sSave"))) send("Singel 6 Vinkelbilde lagret", {});
+  }, true);
+
+  /* ======================= felles ======================= */
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "hidden") return;
+    if (D.run && D.run.active) D.run.hidden = true;
+    if (S.run && S.run.active) S.run.hidden = true;
+  });
+
+  /* siden lukkes eller lastes på nytt under analysen (et krasj gir ingen pagehide) */
+  addEventListener("pagehide", function () {
+    var r = (D.run && D.run.active) ? D.run : (S.run && S.run.active) ? S.run : null;
+    if (r) store({ m: r === D.run ? "Dobbel" : "Singel", t: r.t, type: r.type || "Seriebilder", kilde: r.kilde, ph: 1 });
+  });
+
+  /* kroker fra koden (done(), seriebilder run()) */
+  window.avStep = function (k, o) {
+    o = o || {};
+    if (k === "D:ferdig") { dobbelEnd("Dobbel 4 Analyse fullført", { stoppet: D.run && D.run.stopped ? "ja" : "nei" }); return; }
+    if (k === "S:start") {
+      var v = $("sV"), kilde = res(v);
+      S.run = { active: true, t: now(), kilde: kilde, hidden: false };
+      store({ m: "Singel", t: S.run.t, type: "Seriebilder", kilde: kilde });
+      send("Singel 2 Analyse startet", { avstand: GAPN[o.gap] || String(o.gap), lengde: tid(o.len || 0), kilde: kilde, tilValg: S.step1 ? tid(secs(S.step1)) : undefined });
+      S.step1 = 0;
+      return;
+    }
+    if (k === "S:ferdig" || k === "S:avbrutt" || k === "S:feil") {
+      var r = S.run; if (!r || !r.active) return;
+      r.active = false; store(null);
+      var d = { kilde: r.kilde, tid: tid(secs(r.t)), sek: Math.round(secs(r.t)), skjult: r.hidden ? "ja" : "nei" };
+      if (k === "S:ferdig") { var n = o.n || 0; d.bilder = n < 5 ? "under 5" : n < 10 ? "5–9" : n < 20 ? "10–19" : n < 40 ? "20–39" : "40 eller flere"; send("Singel 3 Seriebilder fullført", d); }
+      else if (k === "S:avbrutt") send("Singel 3 Analyse avbrutt", d);
+      else { d.feil = feil(o.msg); send("Singel 3 Analyse feil", d); }
+      S.last = { kilde: r.kilde };
+    }
+  };
+})();
+</script>
+
+<script>
+/* 1.10.49 (02.12.2026): tidsgraf i Dobbel. Viser tidsavstanden mellom løperne gjennom løpet, under ghost-videoen. */
+(function () {
+  var DE = {"Time graph": "Zeitgrafik", "At the end: {0} {1} s ahead": "Am Ende: {0} {1} s vorne", "At the end: even": "Am Ende: gleich", "{0} {1} s ahead": "{0} {1} s vorne", "Even": "Gleich", "Last measurement ({0} s): even": "Letzte Messung ({0} s): gleich", "Last measurement ({2} s): {0} {1} s ahead": "Letzte Messung ({2} s): {0} {1} s vorne", "{0} ahead": "{0} vorne", "Above the line {0} is ahead, below it {1}. The coloured strip shows who is gaining time right there. Tap the graph to jump in the video, and tap the video to get its own buttons back.": "Über der Linie liegt {0} vorne, darunter {1}. Der farbige Streifen zeigt, wer genau dort Zeit gewinnt. Tippe auf die Grafik, um im Video zu springen, und auf das Video, um seine eigenen Tasten zurückzubekommen.", "Where the time was won": "Wo die Zeit gewonnen wurde", "Too few reliable measurements to draw the time graph for this video.": "Zu wenige sichere Messungen, um für dieses Video eine Zeitgrafik zu zeichnen.", "gains time": "gewinnt Zeit"};
+  try { if (typeof AVDE !== "undefined" && AVDE) for (var k in DE) if (AVDE[k] === undefined) AVDE[k] = DE[k]; } catch (e) {}
+  var ISEN = typeof AVL !== "undefined" && AVL;
+  var tr = function (en, nb) { return ISEN ? (typeof avDE === "function" ? avDE(en) : en) : nb; };
+  var trf = function (en, nb, a) { var s = ISEN ? (typeof avDEf === "function" ? avDEf(en, a) : en.replace(/\{(\d+)\}/g, function (m, i) { return a[+i]; })) : nb.replace(/\{(\d+)\}/g, function (m, i) { return a[+i]; }); return s; };
+  var dec = ISEN ? (typeof avDE === "function" ? avDE(".") : ".") : ",";
+  var fmt = function (v, d) { return Math.abs(v).toFixed(d == null ? 2 : d).replace(".", dec); };
+  var COL = { A: "#e2364a", B: "#2f6fe4" };
+  var G = null, owned = null, raf = 0, dragging = false;
+  var box = document.getElementById("tgraf"), vid = document.getElementById("result");
+  if (!box || !vid) return;
+
+  // Glatt kurve for stigningen (hvem som tar inn tid): vektet snitt over ca. ±0,3 s
+  function slope(g, gs) {
+    var n = g.length, w = Math.max(2, Math.round(0.3 / gs)), s = new Array(n).fill(null);
+    for (var i = 0; i < n; i++) {
+      var a = null, b = null, ia = 0, ib = 0;
+      for (var k = Math.max(0, i - w); k <= i; k++) if (g[k] != null) { a = g[k]; ia = k; break; }
+      for (var k2 = Math.min(n - 1, i + w); k2 >= i; k2--) if (g[k2] != null) { b = g[k2]; ib = k2; break; }
+      if (a != null && b != null && ib - ia >= w) s[i] = (b - a) / ((ib - ia) * gs);
+    }
+    return s;
+  }
+  // Partier der den ene løperen tar inn tid: samme fortegn på stigningen, slått sammen over korte avbrudd
+  function sections(g, s, gs) {
+    var n = g.length, out = [], i = 0, minT = 0.35;
+    while (i < n) {
+      if (s[i] == null || Math.abs(s[i]) < 0.005) { i++; continue; }
+      var sg = s[i] > 0 ? 1 : -1, j = i, last = i;
+      while (j < n) {
+        if (s[j] != null && s[j] * sg > 0) last = j;
+        else if (s[j] != null && Math.abs(s[j]) > 0.02) { // tydelig motsatt: se om det bare er et kort avbrudd
+          var k = j; while (k < n && (s[k] == null || s[k] * sg <= 0)) k++;
+          if (k < n && (k - j) * gs < 0.25) { j = k; continue; }
+          break;
+        }
+        j++;
+      }
+      var i0 = i, i1 = last;
+      while (i0 < i1 && g[i0] == null) i0++;
+      while (i1 > i0 && g[i1] == null) i1--;
+      if (g[i0] != null && g[i1] != null && (i1 - i0) * gs >= minT) {
+        var d = g[i1] - g[i0];
+        if (d * sg > 0.02) out.push({ i0: i0, i1: i1, k: sg > 0 ? "A" : "B", d: Math.abs(d) });
+      }
+      i = last + 1;
+    }
+    return out;
+  }
+
+  function vars() {
+    var cs = getComputedStyle(box);
+    return { ink: cs.getPropertyValue("--ink").trim() || "#14202b", muted: cs.getPropertyValue("--muted").trim() || "#5b6b78", line: cs.getPropertyValue("--line").trim() || "#d3dce3",
+             font: cs.getPropertyValue("--body").trim() || "system-ui, sans-serif" };
+  }
+  function niceStep(m) { var c = [0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5]; for (var i = 0; i < c.length; i++) if (m / c[i] <= 3) return c[i]; return 10; }
+
+  // Kildetid (s fra start) ↔ tid i analysevideoen
+  function vt2t(vt) { return vt * 30 * G.vs; }
+  function t2vt(t) { return t / (30 * G.vs); }
+
+  function geom(cv) {
+    var W = cv.clientWidth, H = cv.clientHeight, L = 40, R = 10, T = 8, SB = 12, XB = 20;
+    return { W: W, H: H, L: L, R: R, T: T, cw: W - L - R, ch: H - T - SB - XB - 6, sy: H - XB - SB, XB: XB, SB: SB };
+  }
+  function draw(tNow) {
+    var cv = box.querySelector(".tg-cv"); if (!cv || !G) return;
+    var dpr = Math.min(3, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    var c = cv.getContext("2d"), v = vars(), q = geom(cv), g = G.gap, n = g.length, T = G.T;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    var X = function (t) { return q.L + q.cw * t / T; }, y0 = q.T + q.ch * G.mt / (G.mt + G.mb), Y = function (val) { return y0 - q.ch * val / (G.mt + G.mb); };
+    // usikre partier (ingen måling): lys grå bakgrunn
+    c.fillStyle = v.line; c.globalAlpha = 0.45;
+    for (var i = 0; i < n; ) { if (g[i] == null) { var e = i; while (e < n && g[e] == null) e++; c.fillRect(X(Math.max(0, i - 0.5) * G.gs), q.T, X(Math.min(n - 1, e - 0.5) * G.gs) - X(Math.max(0, i - 0.5) * G.gs), q.ch); i = e; } else i++; }
+    c.globalAlpha = 1;
+    // rutenett og akse
+    c.font = "600 11px " + v.font; c.textBaseline = "middle"; c.textAlign = "right";
+    var st = niceStep(Math.max(G.mt, G.mb));
+    for (var sgn = -1; sgn <= 1; sgn += 2) for (var yv = st; yv <= (sgn > 0 ? G.mt : G.mb) + 1e-9; yv += st) {
+      var yy = Math.round(Y(sgn * yv)) + 0.5; c.strokeStyle = v.line; c.lineWidth = 1; c.beginPath(); c.moveTo(q.L, yy); c.lineTo(q.L + q.cw, yy); c.stroke();
+      c.fillStyle = sgn > 0 ? COL.A : COL.B; c.fillText(fmt(yv, st < 0.1 ? 2 : 1), q.L - 5, yy);
+    }
+    c.fillStyle = v.muted; c.fillText("0", q.L - 5, y0);
+    // fylt flate og kurve, rød over og blå under midtlinja
+    var runs = []; for (var a = 0; a < n; ) { if (g[a] == null) { a++; continue; } var b = a; while (b + 1 < n && g[b + 1] != null) b++; runs.push([a, b]); a = b + 1; }
+    [["A", q.T - 2, y0 - q.T + 2], ["B", y0, q.T + q.ch - y0 + 2]].forEach(function (half) {
+      c.save(); c.beginPath(); c.rect(q.L, half[1], q.cw, half[2]); c.clip();
+      runs.forEach(function (r) {
+        c.beginPath(); c.moveTo(X(r[0] * G.gs), y0);
+        for (var k = r[0]; k <= r[1]; k++) c.lineTo(X(k * G.gs), Y(g[k]));
+        c.lineTo(X(r[1] * G.gs), y0); c.closePath(); c.fillStyle = COL[half[0]]; c.globalAlpha = 0.18; c.fill(); c.globalAlpha = 1;
+        c.beginPath(); for (var k3 = r[0]; k3 <= r[1]; k3++) { var px = X(k3 * G.gs), py = Y(g[k3]); if (k3 === r[0]) c.moveTo(px, py); else c.lineTo(px, py); }
+        c.strokeStyle = COL[half[0]]; c.lineWidth = 2.5; c.lineJoin = "round"; c.lineCap = "round"; c.stroke();
+      });
+      c.restore();
+    });
+    c.strokeStyle = v.muted; c.lineWidth = 1; c.beginPath(); c.moveTo(q.L, Math.round(y0) + 0.5); c.lineTo(q.L + q.cw, Math.round(y0) + 0.5); c.stroke();
+    // navn i hjørnene: hvem som er foran over og under linja
+    c.textAlign = "left"; c.textBaseline = "top"; c.font = "700 12px " + v.font;
+    c.fillStyle = COL.A; c.fillText("▲ " + trf("{0} ahead", "{0} foran", [G.names[0]]), q.L + 6, q.T + 3);
+    c.textBaseline = "bottom"; c.fillStyle = COL.B; c.fillText("▼ " + trf("{0} ahead", "{0} foran", [G.names[1]]), q.L + 6, q.T + q.ch - 3);
+    // stripe: hvem som tar inn tid akkurat der
+    var sy = q.sy, sh = q.SB - 2;
+    for (var i2 = 0; i2 < n; i2++) { var s = G.s[i2]; if (s == null) continue;
+      c.fillStyle = s > 0 ? COL.A : COL.B; c.globalAlpha = Math.min(1, Math.max(0.06, Math.abs(s) / G.smax));
+      var x0 = X(Math.max(0, i2 - 0.5) * G.gs), x1 = X(Math.min(n - 1, i2 + 0.5) * G.gs); c.fillRect(x0, sy, x1 - x0 + 0.5, sh); }
+    c.globalAlpha = 1;
+    // tidsakse (sekunder fra start)
+    c.fillStyle = v.muted; c.font = "600 11px " + v.font; c.textBaseline = "top";
+    var xs = T <= 6 ? 1 : T <= 15 ? 2 : T <= 40 ? 5 : 10;
+    for (var tt = 0; tt <= T + 1e-6; tt += xs) { var xx = X(tt); c.textAlign = tt === 0 ? "left" : xx > q.L + q.cw - 14 ? "right" : "center"; c.fillText(fmt(tt, 0) + (tt === 0 ? " s" : ""), xx, sy + sh + 4); }
+    // strek som følger filmen
+    if (tNow != null) {
+      var xn = X(Math.max(0, Math.min(T, tNow))), gi = val(tNow);
+      c.strokeStyle = v.ink; c.lineWidth = 2; c.beginPath(); c.moveTo(xn, q.T); c.lineTo(xn, sy + sh); c.stroke();
+      if (gi != null) { c.fillStyle = gi >= 0 ? COL.A : COL.B; c.strokeStyle = "#fff"; c.lineWidth = 2; c.beginPath(); c.arc(xn, Y(gi), 5.5, 0, 7); c.fill(); c.stroke(); }
+    }
+  }
+  function val(t) {
+    var u = t / G.gs, j = Math.floor(u), f = u - j, g = G.gap;
+    if (j < 0) return g[0]; if (j >= g.length - 1) return g[g.length - 1];
+    var a = g[j], b = g[j + 1]; return a != null && b != null ? a + (b - a) * f : a != null ? a : b;
+  }
+  function nowLabel(t) {
+    var el = box.querySelector(".tg-now"); if (!el) return;
+    var gv = t == null ? null : val(t);
+    if (gv == null) { el.textContent = ""; return; }
+    el.textContent = fmt(t, 1) + " s · " + (Math.abs(gv) < 0.03 ? tr("Even", "Likt") : trf("{0} {1} s ahead", "{0} {1} s foran", [G.names[gv >= 0 ? 0 : 1], fmt(gv)]));
+    el.style.color = Math.abs(gv) < 0.03 ? "" : COL[gv >= 0 ? "A" : "B"];
+  }
+  function tick() {
+    raf = 0; if (!G || box.hidden) return;
+    var t = vt2t(vid.currentTime || 0); draw(t); nowLabel(t);
+    if (!vid.paused && !vid.ended) raf = requestAnimationFrame(tick);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(tick); }
+  // 1.10.49: iPhone. Spoling fra grafen la et mørkt slør (Safaris egne kontroller) over filmen, og mange hopp på rad hakket.
+  // Nå: Safaris kontroller skjules mens grafen brukes (egen spill av-knapp i grafen, trykk på filmen gir dem tilbake),
+  // ingen pause når filmen allerede står, og bare ett hopp om gangen (det siste ønskede tas når forrige er ferdig).
+  var want = null, quiet = false, seekAt = 0;
+  function hideCtl() { if (window.avTGControls === false) return; if (vid.hasAttribute("controls")) { vid.removeAttribute("controls"); quiet = true; } }
+  function showCtl() { if (quiet) { vid.setAttribute("controls", ""); quiet = false; } }
+  function seekVid(vt, fast) {
+    if (vid.seeking && performance.now() - seekAt < 700) { want = [vt, fast]; return; }   // henger et hopp, tas det neste likevel
+    want = null; seekAt = performance.now();
+    try { if (fast && typeof vid.fastSeek === "function") vid.fastSeek(vt); else vid.currentTime = vt; } catch (e) {}
+  }
+  vid.addEventListener("seeked", function () { if (want) { var w = want; want = null; seekVid(w[0], w[1]); } });
+  function seekTo(t, fast) {
+    t = Math.max(0, Math.min(G.T, t)); var vt = Math.min(t2vt(t), Math.max(0, (vid.duration || 1e9) - 0.04));
+    hideCtl();
+    if (!vid.paused) try { vid.pause(); } catch (e) {}
+    seekVid(Math.max(0.001, vt), fast);
+    draw(t); nowLabel(t);
+  }
+  vid.addEventListener("click", function () { if (quiet) showCtl(); });   // trykk på filmen: Safaris kontroller tilbake
+  vid.addEventListener("ended", showCtl);
+
+  window.avTimeGraph = function (d) {
+    if (window.avTimeGraphOff === true) return;
+    G = null; box.hidden = true; box.innerHTML = ""; owned = null;
+    var g = (d.gap || []).map(function (x) { return x == null || !isFinite(x) ? null : x; });
+    var nf = d.frames ? Math.min(g.length, Math.floor((d.frames - 1) * d.vs / d.gs) + 1) : g.length;   // filmen kan ha stoppet tidlig
+    g = g.slice(0, Math.max(2, nf));
+    var ok = g.filter(function (x) { return x != null; });
+    box.innerHTML = '<div class="tg-head"><h3>' + tr("Time graph", "Tidsgraf") + '</h3><span class="tg-end"></span></div>';
+    box.insertAdjacentHTML("beforeend", '<div class="tg-bar"><button type="button" class="tg-play" aria-label="' + tr("Play", "Spill av") + '">▶</button><span class="tg-now"></span></div>');
+    if (ok.length < 8 || ok.length < 0.25 * g.length) {
+      box.insertAdjacentHTML("beforeend", '<p class="tg-note">' + tr("Too few reliable measurements to draw the time graph for this video.", "For få sikre målinger til å tegne tidsgrafen for denne filmen.") + '</p>');
+      box.hidden = false; owned = "pending"; return;
+    }
+    var mp = Math.max(0, Math.max.apply(null, ok)), mn = Math.max(0, -Math.min.apply(null, ok)), big = Math.max(0.1, mp, mn) * 1.18;
+    G = { gap: g, gs: d.gs, vs: d.vs, names: d.names || ["A", "B"], T: (g.length - 1) * d.gs, mt: Math.max(0.35 * big, mp * 1.18), mb: Math.max(0.35 * big, mn * 1.18) };   // eget område over og under midtlinja
+    G.s = slope(g, d.gs);
+    var sa = G.s.filter(function (x) { return x != null; }).map(Math.abs).sort(function (a, b) { return a - b; });
+    G.smax = Math.max(0.04, sa.length ? sa[Math.floor(sa.length * 0.9)] : 0.1);
+    var last = null, li = g.length - 1; for (; li >= 0 && last == null; li--) last = g[li]; li++;
+    var endEl = box.querySelector(".tg-end"), atEnd = (g.length - 1 - li) * d.gs < 0.5;   // siste måling langt før slutten: si når den var
+    var lt = fmt(li * d.gs, 1);
+    if (Math.abs(last) < 0.03) endEl.textContent = atEnd ? tr("At the end: even", "Ved slutten: likt") : trf("Last measurement ({0} s): even", "Siste måling ({0} s): likt", [lt]);
+    else { endEl.textContent = atEnd ? trf("At the end: {0} {1} s ahead", "Ved slutten: {0} {1} s foran", [G.names[last >= 0 ? 0 : 1], fmt(last)])
+        : trf("Last measurement ({2} s): {0} {1} s ahead", "Siste måling ({2} s): {0} {1} s foran", [G.names[last >= 0 ? 0 : 1], fmt(last), lt]); endEl.style.color = COL[last >= 0 ? "A" : "B"]; }
+    box.insertAdjacentHTML("beforeend", '<canvas class="tg-cv" aria-hidden="true"></canvas>');
+    // de viktigste partiene (størst tidsgevinst), i rekkefølge gjennom løpet
+    var secs0 = sections(g, G.s, d.gs), dmax = Math.max.apply(null, secs0.map(function (x) { return x.d; }).concat([0]));
+    var secs = secs0.filter(function (x) { return x.d >= Math.max(0.05, 0.2 * dmax); }).sort(function (a, b) { return b.d - a.d; }).slice(0, 4).sort(function (a, b) { return a.i0 - b.i0; });
+    if (secs.length) {
+      var kw = document.createElement("div"); kw.className = "tg-keys";
+      kw.innerHTML = '<span class="tg-kl">' + tr("Where the time was won", "Her ble tiden vunnet") + '</span>';
+      secs.forEach(function (sx) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "tg-key"; b.style.background = COL[sx.k];
+        b.innerHTML = (sx.k === "A" ? "▲ " : "▼ ") + G.names[sx.k === "A" ? 0 : 1] + " +" + fmt(sx.d) + " s<small>" + fmt(sx.i0 * d.gs, 1) + "–" + fmt(sx.i1 * d.gs, 1) + " s</small>";
+        b.addEventListener("click", function () { try { vid.pause(); } catch (e) {} seekTo(Math.max(0, sx.i0 * d.gs - 0.4)); });
+        kw.appendChild(b);
+      });
+      box.appendChild(kw);
+    }
+    box.insertAdjacentHTML("beforeend", '<p class="tg-note">' + trf("Above the line {0} is ahead, below it {1}. The coloured strip shows who is gaining time right there. Tap the graph to jump in the video, and tap the video to get its own buttons back.",
+      "Over midtlinja ligger {0} foran, under ligger {1} foran. Den fargede stripa viser hvem som tar inn tid akkurat der. Trykk i grafen for å spole i filmen, og trykk på filmen for å få tilbake knappene dens.", [G.names[0], G.names[1]]) + '</p>');
+    var cv = box.querySelector(".tg-cv");
+    var at = function (e) { var r = cv.getBoundingClientRect(), q = geom(cv); return (e.clientX - r.left - q.L) / q.cw * G.T; };
+    cv.addEventListener("pointerdown", function (e) { dragging = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} seekTo(at(e), true); });
+    cv.addEventListener("pointermove", function (e) { if (dragging) seekTo(at(e), true); });
+    cv.addEventListener("pointerup", function (e) { if (dragging) seekTo(at(e), false); dragging = false; });   // nøyaktig bilde der fingeren slapp
+    ["pointercancel", "lostpointercapture"].forEach(function (ev) { cv.addEventListener(ev, function () { dragging = false; }); });
+    var pb = box.querySelector(".tg-play");
+    pb.addEventListener("click", function () { if (vid.paused || vid.ended) { hideCtl(); if (vid.ended) try { vid.currentTime = 0.001; } catch (e) {} var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); } else vid.pause(); });
+    owned = "pending"; box.hidden = false;
+    setTimeout(function () { draw(0); nowLabel(0); }, 0);
+  };
+  // grafen hører til den filmen som ble laget sammen med den: skjules når en ny analyse starter eller en annen film vises
+  new MutationObserver(function () {
+    if (owned === "pending" && vid.getAttribute("src")) owned = vid.getAttribute("src");
+    var mine = owned && owned !== "pending" && vid.getAttribute("src") === owned && !vid.hidden;
+    if (!mine && owned && owned !== "pending") { box.hidden = true; G = null; owned = null; }
+    else if (mine && box.hidden && box.innerHTML) box.hidden = false;
+  }).observe(vid, { attributes: true, attributeFilter: ["src", "hidden"] });
+  ["timeupdate", "seeked", "play", "loadeddata"].forEach(function (ev) { vid.addEventListener(ev, kick); });
+  ["play", "pause", "ended"].forEach(function (ev) { vid.addEventListener(ev, function () { var b = box.querySelector(".tg-play"); if (!b) return; var on = !vid.paused && !vid.ended;
+    b.textContent = on ? "❚❚" : "▶"; b.setAttribute("aria-label", on ? tr("Pause", "Pause") : tr("Play", "Spill av")); }); });
+  if (window.ResizeObserver) new ResizeObserver(kick).observe(box);
+  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", kick); } catch (e) {}
 })();
 </script>
 </body>
