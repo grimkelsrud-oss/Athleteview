@@ -22,7 +22,7 @@ window.avSavePick = async function (blob, filename, mime, ext, desc) {   // 1.10
     var w = await h.createWritable(); await w.write(blob); await w.close(); return h.name || true; }
   catch (e) { return e && e.name === "AbortError" ? "abort" : false; } };</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover, shrink-to-fit=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="description" content="Sammenlign to alpinløpere side om side. Velg to videoer, synk startpunktet og lagre som én video.">
 <meta name="theme-color" content="#14202b">
 <style>
@@ -11516,7 +11516,7 @@ const GhostCore = (() => {
     return out;
   }
   function show(txt) {
-    if (window.avWideBoxOff || txt === shown) return; shown = txt;
+    if (window.avWideBoxOff || txt === shown || !(window.avWideShow || /[?&]bredde=1/.test(location.search))) return; shown = txt;
     var box = document.getElementById("avWideBox");
     if (!box) { box = document.createElement("div"); box.id = "avWideBox"; box.setAttribute("role", "status");
       box.style.cssText = "position:fixed;left:8px;bottom:8px;width:calc(100vw - 16px);max-width:" + (document.documentElement.clientWidth - 16) + "px;box-sizing:border-box;z-index:99999;font:12px/1.35 system-ui,sans-serif;color:#5a3200;background:#ffe9c7;border:1px solid #e0a040;border-radius:8px;padding:6px 26px 6px 8px;overflow-wrap:anywhere;box-shadow:0 2px 10px rgba(0,0,0,.2)";
@@ -11537,10 +11537,10 @@ const GhostCore = (() => {
     if (!out) return;
     var now = Date.now(); if (now - last < 3000) return; last = now; n++;
     var c = culprits(W);
-    var txt = "Bredde-sjekk (" + tag + "): side " + docW + " px, skjerm " + W + " px, synlig " + vw + " px, zoom " + sc.toFixed(2) + (step ? " (zoomet ut ved: " + step + ")" : "") + ", " + (top ? "egen side" : "i ramme") + ". " + (c.length ? "Stikker ut: " + c.join(", ") + "." : "Ingenting stikker ut.");
+    var txt = "Bredde-sjekk (" + tag + "): side " + docW + " px, skjerm " + W + " px, synlig " + vw + " px, zoom " + sc.toFixed(2) + ", dpr " + (window.devicePixelRatio || 1) + ", screen " + screen.width + (step ? " (zoomet ut ved: " + step + ")" : "") + ", " + (top ? "egen side" : "i ramme") + ". " + (c.length ? "Stikker ut: " + c.join(", ") + "." : "Ingenting stikker ut.");
     try { console.warn(txt); if (window.avWideLog) { window.avWideLog.push({ tag: "vakt " + tag, txt: txt }); if (window.avWideLog.length > 12) window.avWideLog.splice(2, 1); } } catch (e) {}
     show(txt);
-    if (top && meta && n <= 30) { meta.setAttribute("content", "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover"); setTimeout(function () { meta.setAttribute("content", orig); }, 500); }
+    // u8: ingen tilbakestilling av viewport her (u7 tvang zoom 1 og gjorde sidelengs gliding verre)
   }
   window.avWideGuard = check;
   addEventListener("resize", function () { check("endret størrelse"); });
