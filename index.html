@@ -2606,6 +2606,12 @@ canvas, video { min-width: 0; }
 .tgraf, #saveCard { grid-template-columns: minmax(0, 1fr); }
 .tg-cv { max-width: 100%; }
 </style>
+<style>
+/* 1.10.48: hdklar-patch.py */
+.hdklar { position: absolute; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 420px); box-sizing: border-box; margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(227,246,232,.96); color: #145a2a; border: 1px solid #9fd8b0; font-weight: 700; font-size: .95rem; line-height: 1.4; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25); pointer-events: none; transition: opacity .4s; }
+.hdklar[hidden] { display: none; }
+.hdklar.ut { opacity: 0; }
+</style>
 </head>
 <body>
 
@@ -6709,7 +6715,7 @@ const GhostCore = (() => {
       hdBusy = true; const t0 = performance.now();
       if (GH.oneAtATime !== false) { while (window.avHearBusy) await new Promise(r => setTimeout(r, 700)); if (window.avAsrFree) window.avAsrFree(); }   // 1.10.26: vent til navnelyttingen er ferdig, og frigjør talemodellen
       window.avHdBusy = true;
-      try { pause(); if (await mobileHD()) { GH.hdEarly = true; say(AVL ? avDEf(`The 4K videos are converted to HD for the phone ({0} s). You can set the start now.`, [((performance.now() - t0) / 1000).toFixed(0)]) : `4K-videoene er gjort om til HD for mobilen (${((performance.now() - t0) / 1000).toFixed(0)} s). Nå kan du sette start.`); } }
+      try { pause(); if (await mobileHD()) { GH.hdEarly = true; setTimeout(() => { try { window.avHdReady && window.avHdReady(((performance.now() - t0) / 1000).toFixed(0)); } catch (e) {} }, 80); say(AVL ? avDEf(`The 4K videos are converted to HD for the phone ({0} s). You can set the start now.`, [((performance.now() - t0) / 1000).toFixed(0)]) : `4K-videoene er gjort om til HD for mobilen (${((performance.now() - t0) / 1000).toFixed(0)} s). Nå kan du sette start.`); } }
       catch (e) { console.warn("tidlig 4K→HD", e); } finally { hdBusy = false; window.avHdBusy = false; }
     };
     for (const p of [P.A, P.B]) for (const ev of ["loadeddata", "canplay"]) p.v.addEventListener(ev, () => { clearTimeout(hdT); hdT = setTimeout(tryHD, 600); });
@@ -11490,7 +11496,7 @@ const GhostCore = (() => {
 <script>
 /* 1.10.48: bredde2-patch.py – vakt mot at siden blir bredere enn skjermen (iPhone), også i testlenkens ramme og i Dobbel */
 (function () {
-  if (Math.min(screen.width, screen.height) > 520) return;   // bare mobil
+  if (Math.min(screen.width, screen.height) > 520 && !(navigator.maxTouchPoints > 0 && innerWidth <= 520)) return;   // bare mobil
   var meta = document.querySelector('meta[name="viewport"]'), orig = meta ? meta.getAttribute("content") : "", last = 0, n = 0, shown = "", top = true;
   try { top = window.top === window; } catch (e) { top = false; }
   function devW() { var a = screen.width, b = screen.height; return innerWidth > innerHeight ? Math.max(a, b) : Math.min(a, b); }
@@ -11513,24 +11519,58 @@ const GhostCore = (() => {
     if (window.avWideBoxOff || txt === shown) return; shown = txt;
     var box = document.getElementById("avWideBox");
     if (!box) { box = document.createElement("div"); box.id = "avWideBox"; box.setAttribute("role", "status");
-      box.style.cssText = "position:fixed;left:8px;bottom:8px;width:calc(100vw - 16px);max-width:" + (devW() - 16) + "px;box-sizing:border-box;z-index:99999;font:12px/1.35 system-ui,sans-serif;color:#5a3200;background:#ffe9c7;border:1px solid #e0a040;border-radius:8px;padding:6px 26px 6px 8px;overflow-wrap:anywhere;box-shadow:0 2px 10px rgba(0,0,0,.2)";
+      box.style.cssText = "position:fixed;left:8px;bottom:8px;width:calc(100vw - 16px);max-width:" + (document.documentElement.clientWidth - 16) + "px;box-sizing:border-box;z-index:99999;font:12px/1.35 system-ui,sans-serif;color:#5a3200;background:#ffe9c7;border:1px solid #e0a040;border-radius:8px;padding:6px 26px 6px 8px;overflow-wrap:anywhere;box-shadow:0 2px 10px rgba(0,0,0,.2)";
       var x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Lukk"); x.style.cssText = "position:absolute;right:2px;top:0;border:0;background:none;font:20px/1 sans-serif;color:#5a3200;padding:4px 6px";
       x.onclick = function () { box.remove(); window.avWideBoxOff = true; }; box.appendChild(x); box.appendChild(document.createElement("span")); document.body.appendChild(box); }
     box.lastChild.textContent = txt;
   }
+  var lastScale = 1, step = "";
+  function where() { var z = document.getElementById("zoom"), pr = document.getElementById("pickRun"), v = document.querySelector(".view:not([hidden])");
+    return z && !z.hidden ? "Sett start" : pr && !pr.hidden ? "Trykk på løper" : document.body.classList.contains("exporting") ? "lager video" : v ? (v.id || "side") : "side"; }
   function check(tag) {
-    var SW = devW(), docW = document.documentElement.scrollWidth, vw = innerWidth;
-    if (!(SW > 200) || (docW <= SW + 2 && vw <= SW + 2)) return;
-    var now = Date.now(); if (now - last < 4000) return; last = now; n++;
-    var c = culprits(SW), vv = window.visualViewport;
-    var txt = "Bredde-sjekk (" + tag + "): side " + docW + " px, ramme " + vw + " px, skjerm " + SW + " px, zoom " + (vv ? vv.scale.toFixed(2) : "?") + ", " + (top ? "egen side" : "i ramme") + ". " + (c.length ? "Stikker ut: " + c.join(", ") + "." : "Ingenting stikker ut i skjermbredden.");
+    // 1.10.48 u7: skjermens ekte bredde = clientWidth (screen.width kan være feil på iPhone, f.eks. 414 på en 393 px skjerm)
+    var W = document.documentElement.clientWidth, docW = document.documentElement.scrollWidth, vw = innerWidth, vv = window.visualViewport, sc = vv ? vv.scale : 1;
+    if (!(W > 200) || W > 520) return;
+    if (sc < 0.98 && lastScale >= 0.98) step = where();
+    lastScale = sc;
+    var out = sc < 0.98 || docW > W + 2;
+    if (!out) return;
+    var now = Date.now(); if (now - last < 3000) return; last = now; n++;
+    var c = culprits(W);
+    var txt = "Bredde-sjekk (" + tag + "): side " + docW + " px, skjerm " + W + " px, synlig " + vw + " px, zoom " + sc.toFixed(2) + (step ? " (zoomet ut ved: " + step + ")" : "") + ", " + (top ? "egen side" : "i ramme") + ". " + (c.length ? "Stikker ut: " + c.join(", ") + "." : "Ingenting stikker ut.");
     try { console.warn(txt); if (window.avWideLog) { window.avWideLog.push({ tag: "vakt " + tag, txt: txt }); if (window.avWideLog.length > 12) window.avWideLog.splice(2, 1); } } catch (e) {}
     show(txt);
-    if (top && meta && n <= 20) { meta.setAttribute("content", "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover"); setTimeout(function () { meta.setAttribute("content", orig); }, 400); }
+    if (top && meta && n <= 30) { meta.setAttribute("content", "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover"); setTimeout(function () { meta.setAttribute("content", orig); }, 500); }
   }
   window.avWideGuard = check;
   addEventListener("resize", function () { check("endret størrelse"); });
-  setInterval(function () { if (!document.hidden) check("underveis"); }, 1500);
+  setInterval(function () { if (!document.hidden) check("underveis"); }, 1000);
+  if (window.visualViewport) visualViewport.addEventListener("resize", function () { check("zoom"); });
+})();
+</script>
+<script>
+/* 1.10.48: hdklar-patch.py – rull til videoene og si fra når 4K er gjort om til HD i Dobbel */
+(function () {
+  var L = typeof AVLANG !== "undefined" ? AVLANG : "nb";
+  var T = { nb: "✓ Begge videoene er klare i HD ({0} s). Nå kan du sette samme startsted for A og B.",
+            en: "✓ Both videos are ready in HD ({0} s). Now set the same start point for A and B.",
+            de: "✓ Beide Videos sind in HD bereit ({0} s). Setze jetzt den gleichen Startpunkt für A und B." };
+  window.avHdReady = function (sec) {
+    var stage = document.getElementById("stage"); if (!stage) return;
+    var box = document.getElementById("hdKlar");
+    if (!box) { box = document.createElement("p"); box.id = "hdKlar"; box.className = "hdklar"; box.setAttribute("role", "status"); stage.appendChild(box); }
+    if (getComputedStyle(stage).position === "static") stage.style.position = "relative";
+    box.textContent = (T[L] || T.nb).replace("{0}", sec); box.hidden = false; box.classList.remove("ut");
+    // rull så begge videoene står rett under toppmenyen, i hele skjermbildet
+    var hdr = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdrH")) || 64;
+    var y = stage.getBoundingClientRect().top + window.scrollY - hdr - 6;
+    try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { window.scrollTo(0, Math.max(0, y)); }
+    clearTimeout(box._t); clearTimeout(box._t2);
+    box._t = setTimeout(function () { box.classList.add("ut"); box._t2 = setTimeout(function () { box.hidden = true; }, 450); }, 5000);
+  };
+  // skjules når nye videoer velges eller analysen starter
+  document.addEventListener("change", function (e) { if (e.target && /^file[AB]$/.test(e.target.id || "")) { var b = document.getElementById("hdKlar"); if (b) b.hidden = true; } }, true);
+  var mk = document.getElementById("make"); if (mk) mk.addEventListener("click", function () { var b = document.getElementById("hdKlar"); if (b) b.hidden = true; });
 })();
 </script>
 <script>
