@@ -2612,6 +2612,23 @@ canvas, video { min-width: 0; }
 .hdklar[hidden] { display: none; }
 .hdklar.ut { opacity: 0; }
 </style>
+<style>
+/* 1.10.48 u9: hdvis-patch.py – visning mens 4K gjøres om til HD */
+.hdvis { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; background: #0b0f17; border-radius: inherit; }
+.hdvis canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: saturate(.9); }
+.hdvis .hv-dim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05) 30%, rgba(0,0,0,.62) 100%); }
+.hdvis .hv-txt { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); font-family: "Barlow Condensed", "Arial Narrow", sans-serif; }
+.hdvis .hv-pct { font-size: clamp(28px, 9vw, 46px); font-weight: 800; line-height: 1; letter-spacing: .01em; }
+.hdvis .hv-lbl { font-size: clamp(13px, 3.6vw, 17px); font-weight: 600; margin-top: 3px; opacity: .95; }
+.hdvis .hv-bar { height: 6px; margin-top: 8px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
+.hdvis .hv-bar i { display: block; height: 100%; width: 0; background: #3ea6ff; border-radius: 3px; transition: width .3s linear; }
+.hdvis.wait .hv-pct { font-size: clamp(18px, 5.5vw, 26px); }
+.hdvis.wait canvas { filter: grayscale(.6) brightness(.7); }
+.hdvis.done .hv-bar i { background: #2fbf63; }
+.hdvis.live::after { content: ""; position: absolute; top: 10px; left: 10px; width: 9px; height: 9px; border-radius: 50%; background: #3ea6ff; box-shadow: 0 0 0 0 rgba(62,166,255,.7); animation: hvpuls 1.4s infinite; }
+@keyframes hvpuls { 0% { box-shadow: 0 0 0 0 rgba(62,166,255,.7); } 70% { box-shadow: 0 0 0 10px rgba(62,166,255,0); } 100% { box-shadow: 0 0 0 0 rgba(62,166,255,0); } }
+@media (prefers-reduced-motion: reduce) { .hdvis.live::after { animation: none; } .hdvis .hv-bar i { transition: none; } }
+</style>
 </head>
 <body>
 
@@ -6283,10 +6300,18 @@ const GhostCore = (() => {
     const dlg = $("#pickRun"), view = $("#prView"), cv = $("#prCanvas"), g = cv.getContext("2d");
     const shots = {}, one = opt && opt.only;
     for (const k of one ? [one] : ["A", "B"]) {
-      const p = P[k]; await seekSure(p, p.s + t0, GH.exact !== false);
+      const p = P[k];
+      if (window.avPickVis !== false) { try { const r = p.v.getBoundingClientRect(); if (r.bottom < 40 || r.top > innerHeight - 40) p.v.scrollIntoView({ block: "center" }); } catch (e) {} await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
+      await seekSure(p, p.s + t0, GH.exact !== false);
       const kk = GH.an / Math.max(SRC(p).videoWidth, SRC(p).videoHeight);
       const c = Object.assign(document.createElement("canvas"), { width: Math.round(SRC(p).videoWidth * kk), height: Math.round(SRC(p).videoHeight * kk) });
       c.getContext("2d").drawImage(SRC(p), 0, 0, c.width, c.height);
+      if (window.avPickVis !== false) for (let tr = 0; tr < 2; tr++) {   // 1.10.48 u9: svart stillbilde? vent og ta det på nytt
+        let lum = 255; try { const t = document.createElement("canvas"); t.width = 16; t.height = 9; const tg = t.getContext("2d", { willReadFrequently: true }); tg.drawImage(c, 0, 0, 16, 9); const dd = tg.getImageData(0, 0, 16, 9).data; let sm = 0; for (let i = 0; i < dd.length; i += 4) sm += dd[i] + dd[i + 1] + dd[i + 2]; lum = sm / (dd.length / 4) / 3; } catch (e) {}
+        if (lum >= 3) break; (window.avPickLog = window.avPickLog || []).push("svart stillbilde " + k + ", nytt forsøk");
+        try { p.v.scrollIntoView({ block: "center" }); } catch (e) {} await new Promise(r => setTimeout(r, 350)); await seekSure(p, p.s + t0 + (tr ? 0.0001 : 0), GH.exact !== false); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        c.getContext("2d").drawImage(SRC(p), 0, 0, c.width, c.height);
+      }
       let ds = [];
       try { ds = (m.det.detect(c).detections || []).map(d => [d.boundingBox.originX, d.boundingBox.originY, d.boundingBox.width, d.boundingBox.height]); } catch (e) {}
       // bildet vises i full oppløsning, boksene regnes i analysestørrelse
@@ -6330,7 +6355,9 @@ const GhostCore = (() => {
       else {   // 1.10.15: tegn bare det synlige utsnittet (store drawImage-tegninger blir svarte i Safari på iPhone)
         const kb = s.img.width / s.w, x0 = Math.max(0, -ox / sc), y0 = Math.max(0, -oy / sc),
           x1 = Math.min(s.w, (cv.width - ox) / sc), y1 = Math.min(s.h, (cv.height - oy) / sc);
-        if (x1 > x0 && y1 > y0) g.drawImage(s.img, x0 * kb, y0 * kb, (x1 - x0) * kb, (y1 - y0) * kb, ox + x0 * sc, oy + y0 * sc, (x1 - x0) * sc, (y1 - y0) * sc);
+        if (x1 > x0 && y1 > y0) { const IW = s.img.width, IH = s.img.height, sx = Math.max(0, x0 * kb), sy = Math.max(0, y0 * kb), sw = Math.min(IW - sx, (x1 - x0) * kb), sh = Math.min(IH - sy, (y1 - y0) * kb);   // 1.10.48 u9 klyp-patch: aldri utenfor stillbildet
+          if (sw > 0.5 && sh > 0.5 && IW > 1) { try { g.drawImage(s.img, sx, sy, sw, sh, ox + sx / kb * sc, oy + sy / kb * sc, sw / kb * sc, sh / kb * sc); } catch (e) { (window.avPickLog = window.avPickLog || []).push("tegnefeil z" + zv.z.toFixed(2) + ": " + e.message); } }
+          else (window.avPickLog = window.avPickLog || []).push("tomt utsnitt z" + zv.z.toFixed(2) + " bilde " + IW + "x" + IH); }
       }
       const rect = (b, col, lw) => { g.strokeStyle = col; g.lineWidth = lw * dpr; g.strokeRect(ox + b[0] * sc, oy + b[1] * sc, b[2] * sc, b[3] * sc); };
       for (const b of s.ds) if (!s.sel || b !== s.sel.box) rect(b, "rgba(255,255,255,.8)", 1.5);
@@ -6440,6 +6467,13 @@ const GhostCore = (() => {
         gest = null; };
       cv.addEventListener("pointerup", up, o); cv.addEventListener("pointercancel", up, o);
       cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, Object.assign({ passive: false }, o));
+      if (window.avPickGesture !== false) {   // 1.10.48 u9: Safaris eget knip som reserve (når pekerhendelsene ikke gir to fingre)
+        let gs = null; const gOn = () => !(gest && gest.pinch);
+        dlg.addEventListener("gesturestart", e => { e.preventDefault(); gs = { z0: zv.z }; }, Object.assign({ passive: false }, o));
+        dlg.addEventListener("gesturechange", e => { e.preventDefault(); if (!gs || !gOn() || !(e.scale > 0) || !map) return; const r = cv.getBoundingClientRect();
+          const cx = e.clientX || r.left + r.width / 2, cy = e.clientY || r.top + r.height / 2; zoomAt(Math.max(1, gs.z0 * e.scale) / zv.z, cx, cy); (window.avPickLog = window.avPickLog || []).length < 40 && window.avPickLog.push("safari-knip " + e.scale.toFixed(2)); }, Object.assign({ passive: false }, o));
+        dlg.addEventListener("gestureend", () => { gs = null; }, o);
+      }
       zb.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const r = cv.getBoundingClientRect(); zoomAt(b.dataset.z === "+" ? 1.6 : 1 / 1.6, r.left + r.width / 2, r.top + r.height / 2); }, o);
       $("#prOk").addEventListener("click", () => { if (one) end({ box: shots[k].sel.box || (q => [shots[k].sel.pt[0] - q * 0.04, shots[k].sel.pt[1] - q * 0.08, q * 0.08, q * 0.16])(Math.min(shots[k].w, shots[k].h)), pt: shots[k].sel.pt }); else if (k === "A") { k = "B"; zreset(); draw(); } else end({ A: shots.A.sel.pt, B: shots.B.sel.pt, hA: shots.A.sel.box && shots.A.sel.box[3], hB: shots.B.sel.box && shots.B.sel.box[3], bA: shots.A.sel.box, bB: shots.B.sel.box }); }, o);
       $("#prBack").addEventListener("click", () => { k = "A"; zreset(); draw(); }, o);
@@ -6610,7 +6644,7 @@ const GhostCore = (() => {
         if (ch.timestamp <= lastTs) return;   // aldri baklengs i fila
         try { const dd = ch.duration > 0 ? ch.duration : Math.round((fr || 1 / 60) * 1e6), buf = new Uint8Array(ch.byteLength); ch.copyTo(buf); muxer.addVideoChunkRaw(buf, ch.type, ch.timestamp, dd, m); got++; lastTs = ch.timestamp; } catch (e) { err = new Error((AVL ? avDE("packing: ") : "pakking: ") + e.message.slice(0, 120)); } }, error: e => { err = e; } });
       enc.configure(cfg);
-      const put = mt => { g.drawImage(v, 0, 0, W, H); const f = new VideoFrame(c, { timestamp: Math.round(mt * 1e6), duration: Math.round((fr || 1 / 60) * 1e6) }); /* Safari gir ellers bitene uten varighet */ enc.encode(f, { keyFrame: n % 60 === 0 }); f.close(); n++; last = mt; };   // 1.9.66: tilbake til hvert 60. (tette nøkkelbilder ga stopp på iPhone)
+      const put = mt => { g.drawImage(v, 0, 0, W, H); if (window.avHdVis) try { window.avHdVis.frame(p.k, c, p.dur ? mt / p.dur : 0); } catch (e) {} const f = new VideoFrame(c, { timestamp: Math.round(mt * 1e6), duration: Math.round((fr || 1 / 60) * 1e6) }); /* Safari gir ellers bitene uten varighet */ enc.encode(f, { keyFrame: n % 60 === 0 }); f.close(); n++; last = mt; };   // 1.9.66: tilbake til hvert 60. (tette nøkkelbilder ga stopp på iPhone)
       put(0);
       try { await new Promise((res, rej) => {
         let fin = false, seen = performance.now(), held = false; const end = e => { if (fin) return; fin = true; clearTimeout(to); clearInterval(dog); try { v.pause(); } catch (x) {} e ? rej(e) : res(); };
@@ -6650,6 +6684,7 @@ const GhostCore = (() => {
     if (!todo.length || !window.VideoEncoder || !HTMLVideoElement.prototype.requestVideoFrameCallback) return true;
     const t0 = performance.now(); let k = 0, drops = 0, frames = 0, tries = 0;
     startUI();
+    try { window.avHdVis && window.avHdVis.start(todo.map(p => p.k), [P.A, P.B].map(p => ({ k: p.k, v: p.v }))); } catch (e) {}
     // frigjør 4K-avspillerne mens det gjøres om, så bare én 4K-video dekodes om gangen
     let rate0 = 1; try { const q = +localStorage.getItem("av.hdRate"); if (q > 0) rate0 = Math.min(1, q * 2); } catch (e) {}   // 1.9.69: start nær farten som virket sist
     for (const p of todo) { p.hdVW = p.v.videoWidth; p.hdVH = p.v.videoHeight; p.hdT = p.v.currentTime; p.v.removeAttribute("src"); p.v.load(); }
@@ -6676,12 +6711,14 @@ const GhostCore = (() => {
     } catch (e) {
       try { hv.removeAttribute("src"); hv.load(); hv.remove(); } catch (x) {}
       for (const p of todo) if (!p.v.getAttribute("src")) try { await back(p); } catch (x) {}
+      try { window.avHdVis && window.avHdVis.stop(); } catch (x) {}
       st.recording = false; els.bar.hidden = true; els.stop.hidden = true; ui();
       say((AVL ? avDE("Could not convert the 4K video to HD on this device: ") : "Kunne ikke gjøre om 4K-videoen til HD på denne enheten: ") + (e && e.message ? e.message : e) + (AVL ? avDE(". Try HD versions of the videos, or use a PC.") : ". Prøv HD-utgaver av videoene, eller bruk PC."), true);
       return false;
     }
     try { hv.removeAttribute("src"); hv.load(); hv.remove(); } catch (x) {}
     if (GH.hdMem !== false) for (const p of todo) await back(p);
+    try { window.avHdVis && window.avHdVis.stop(); } catch (e) {}
     st.recording = false; els.bar.hidden = true; els.stop.hidden = true; ui();
     GH.hdNote = `4K→HD ${((performance.now() - t0) / 1000).toFixed(1)} s (${frames} bilder, ${drops} tapt, fart ${GH.hdRate}${tries ? `, ${tries} omstart` : ""}${GH.hdErr ? `, 720p etter «${GH.hdErr}»` : ""})`;
     return true;
@@ -6700,7 +6737,7 @@ const GhostCore = (() => {
         if (e.slower) continue;
         if (side > 1300) { console.warn("Singel 4K→HD", e); side = 1280; rate *= 2; continue; }
         throw e; }
-    } finally { try { hv.removeAttribute("src"); hv.load(); hv.remove(); } catch (x) {} URL.revokeObjectURL(p.url); }
+    } finally { try { hv.removeAttribute("src"); hv.load(); hv.remove(); } catch (x) {} URL.revokeObjectURL(p.url); try { window.avHdVis && window.avHdVis.stop(); } catch (x) {} }
     try { localStorage.setItem("av.hdRate", String(r.rate)); } catch (e) {}
     window.avSingelHD = `4K→HD ${((performance.now() - t0) / 1000).toFixed(1)} s (${r.n} bilder, ${r.drop} tapt, fart ${r.rate}, ${r.W}×${r.H})`;
     return new File([r.blob], file.name.replace(/\.[^.]+$/, "") + " HD.mp4", { type: "video/mp4" });
@@ -8962,6 +8999,7 @@ const GhostCore = (() => {
   async function toHD() {
     const f = S.file, vw = els.v.videoWidth, vh = els.v.videoHeight, dur = els.v.duration;
     S.hdBusy = true; S.ready = false; ui();
+    try { window.avHdVis && window.avHdVis.start([""], [{ k: "", v: els.v }]); } catch (e) {}
     try { els.v.pause(); } catch (e) {} els.v.removeAttribute("src"); els.v.load();   // frigjør 4K-avspilleren
     document.querySelectorAll("video.hero").forEach(x => { try { x.pause(); } catch (e) {} });
     try {
@@ -10472,10 +10510,10 @@ const GhostCore = (() => {
   function wideScan(tag) {
     try {
       if (window.avWideScanOff) return;
-      const SW = Math.min(screen.width, screen.height) <= 500 ? (innerWidth > innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)) : 0;
+      const SW = document.documentElement.clientWidth <= 520 ? document.documentElement.clientWidth : 0;   /* 1.10.48 u10: ikke screen.width */
       if (!SW) return;
       const docW = document.documentElement.scrollWidth, vw = innerWidth, vs = window.visualViewport ? visualViewport.scale : 1;
-      if (docW <= SW + 2 && vw <= SW + 2 && vs < 1.02) return;
+      if (docW <= SW + 2 && vw <= SW + 2 && vs < Math.max(1, window.avBaseScale || 1) + 0.02) return;
       const out = [];
       if (vw > SW + 2 || docW > SW + 2) {
         // 1.10.46: siden legges ut i skjermens bredde et øyeblikk; det som da stikker ut, er årsaken (også faste elementer)
@@ -10544,7 +10582,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.48 · 02.12.2026";
+  const AV_VERSION = "1.10.49 · 03.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? avDE("Version ") : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
@@ -11531,9 +11569,15 @@ const GhostCore = (() => {
     // 1.10.48 u7: skjermens ekte bredde = clientWidth (screen.width kan være feil på iPhone, f.eks. 414 på en 393 px skjerm)
     var W = document.documentElement.clientWidth, docW = document.documentElement.scrollWidth, vw = innerWidth, vv = window.visualViewport, sc = vv ? vv.scale : 1;
     if (!(W > 200) || W > 520) return;
-    if (sc < 0.98 && lastScale >= 0.98) step = where();
+    // u10: Safaris sidezoom (f.eks. 85 %) gir lavere zoom fra start – det er ikke en feil. Grunnzoom = zoomen ved første sjekk.
+    if (window.avBaseScale == null) window.avBaseScale = sc;
+    var base = Math.min(1, window.avBaseScale);
+    if (sc < base - 0.02 && lastScale >= base - 0.02) step = where();
+    // u9: side-zoom INN (knip som forstørrer hele siden, gjør video svart i Safari) logges med stedet
+    if (sc > base + 0.05 && lastScale <= base + 0.05) { var zt = "Side-zoom inn (" + tag + "): zoom " + sc.toFixed(2) + " ved " + where() + ", berørt: " + (window.avLastTouch || "?") + ".";
+      try { console.warn(zt); if (window.avWideLog) window.avWideLog.push({ tag: "zoom inn", txt: zt }); } catch (e) {} lastScale = sc; show(zt); return; }
     lastScale = sc;
-    var out = sc < 0.98 || docW > W + 2;
+    var out = sc < base - 0.02 || docW > W + 2;
     if (!out) return;
     var now = Date.now(); if (now - last < 3000) return; last = now; n++;
     var c = culprits(W);
@@ -11543,6 +11587,7 @@ const GhostCore = (() => {
     // u8: ingen tilbakestilling av viewport her (u7 tvang zoom 1 og gjorde sidelengs gliding verre)
   }
   window.avWideGuard = check;
+  document.addEventListener("touchstart", function (e) { if (e.touches.length > 1) { var t = e.target; window.avLastTouch = t && t.tagName ? t.tagName.toLowerCase() + (t.id ? "#" + t.id : "") + (t.className && typeof t.className === "string" ? "." + t.className.split(" ")[0] : "") : "?"; } }, { passive: true, capture: true });
   addEventListener("resize", function () { check("endret størrelse"); });
   setInterval(function () { if (!document.hidden) check("underveis"); }, 1000);
   if (window.visualViewport) visualViewport.addEventListener("resize", function () { check("zoom"); });
@@ -12009,6 +12054,80 @@ const GhostCore = (() => {
     b.textContent = on ? "❚❚" : "▶"; b.setAttribute("aria-label", on ? tr("Pause", "Pause") : tr("Play", "Spill av")); }); });
   if (window.ResizeObserver) new ResizeObserver(kick).observe(box);
   try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", kick); } catch (e) {}
+})();
+</script>
+<script>
+/* 1.10.48 u9: hdvis-patch.py – bilde, forhåndsvisning og stor prosent mens 4K gjøres om til HD (Dobbel og Singel), og rulling til videoen */
+(function () {
+  if (window.avHdVisOff) return;
+  var L = typeof AVLANG !== "undefined" ? AVLANG : "nb";
+  var TX = {
+    nb: { conv: "Gjør om til HD for mobilen", convk: "Video {0}: gjøres om til HD for mobilen", wait: "Venter", waitk: "Video {0} venter – gjøres om etter {1}", done: "✓ HD klar", sub: "Du ser bildene mens de gjøres om." },
+    en: { conv: "Converting to HD for the phone", convk: "Video {0}: converting to HD for the phone", wait: "Waiting", waitk: "Video {0} is waiting – converted after {1}", done: "✓ HD ready", sub: "You see the frames as they are converted." },
+    de: { conv: "Wird für das Handy in HD umgewandelt", convk: "Video {0}: wird für das Handy in HD umgewandelt", wait: "Wartet", waitk: "Video {0} wartet – wird nach {1} umgewandelt", done: "✓ HD bereit", sub: "Du siehst die Bilder während der Umwandlung." } };
+  var T = TX[L] || TX.nb;
+  var S = {};   // k -> { box, cv, g, pct, lbl, bar, t, state }
+  function host(k) { return k ? document.querySelector('.panel[data-k="' + k + '"]') : document.getElementById("sStage"); }
+  function hdr() { return parseInt(getComputedStyle(document.documentElement).getPropertyValue("--hdrH")) || 64; }
+  function show(el) { if (!el) return; var r = el.getBoundingClientRect(), H = innerHeight;
+    if (r.top >= hdr() - 2 && r.bottom <= H + 2) return;   // står allerede i skjermbildet
+    var y = r.top + window.scrollY - hdr() - 6; try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { window.scrollTo(0, Math.max(0, y)); } }
+  window.avShowEl = show;
+  function make(k) {
+    var hst = host(k); if (!hst) return null;
+    var s = S[k]; if (s && s.box.isConnected) return s;
+    if (getComputedStyle(hst).position === "static") hst.style.position = "relative";
+    var box = document.createElement("div"); box.className = "hdvis"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite");
+    var cv = document.createElement("canvas"); cv.width = cv.height = 1;
+    box.innerHTML = '<div class="hv-dim"></div><div class="hv-txt"><div class="hv-pct"></div><div class="hv-lbl"></div><div class="hv-bar"><i></i></div></div>';
+    box.insertBefore(cv, box.firstChild); hst.appendChild(box);
+    s = S[k] = { box: box, cv: cv, g: cv.getContext("2d"), pct: box.querySelector(".hv-pct"), lbl: box.querySelector(".hv-lbl"), bar: box.querySelector(".hv-bar i"), t: 0, state: "" };
+    return s;
+  }
+  function paint(s, src, sw, sh) {   // tegn kilden (video/lerret) skalert inn i et lite lerret
+    var b = s.box, W = b.clientWidth || 320, H = b.clientHeight || 180, d = Math.min(2, window.devicePixelRatio || 1);
+    var cw = Math.max(2, Math.round(W * d)), ch = Math.max(2, Math.round(H * d));
+    if (s.cv.width !== cw || s.cv.height !== ch) { s.cv.width = cw; s.cv.height = ch; }
+    if (!(sw > 0 && sh > 0)) return;
+    var k = Math.min(cw / sw, ch / sh), dw = sw * k, dh = sh * k;
+    s.g.fillStyle = "#0b0f17"; s.g.fillRect(0, 0, cw, ch);
+    try { s.g.drawImage(src, (cw - dw) / 2, (ch - dh) / 2, dw, dh); } catch (e) {}
+  }
+  function set(s, state, p, k, after) {
+    s.state = state; s.box.classList.toggle("wait", state === "wait"); s.box.classList.toggle("live", state === "conv"); s.box.classList.toggle("done", state === "done");
+    if (state === "conv") { s.pct.textContent = Math.round(p * 100) + " %"; s.lbl.textContent = (k ? T.convk.replace("{0}", k) : T.conv) + (p < 0.03 ? ". " + T.sub : ""); s.bar.style.width = Math.round(p * 100) + "%"; }
+    else if (state === "wait") { s.pct.textContent = T.wait; s.lbl.textContent = T.waitk.replace("{0}", k).replace("{1}", after || "A"); s.bar.style.width = "0%"; }
+    else if (state === "done") { s.pct.textContent = T.done; s.lbl.textContent = ""; s.bar.style.width = "100%"; }
+  }
+  window.avHdVis = {
+    // todo: nøkler som skal gjøres om; vids: [{k, v}] for stillbilde (tas før avspillerne frigjøres)
+    start: function (todo, vids) {
+      vids.forEach(function (x) { if (todo.indexOf(x.k) < 0) return; var s = make(x.k); if (!s) return; s.box.hidden = false;
+        paint(s, x.v, x.v.videoWidth, x.v.videoHeight); });
+      todo.forEach(function (k, i) { var s = S[k]; if (s) set(s, i === 0 ? "conv" : "wait", 0, k, todo[0]); });
+      var first = host(todo[0]); if (first) show(todo.length > 1 || todo[0] ? document.getElementById("stage") || first : first);
+    },
+    frame: function (k, src, p) {
+      var s = S[k]; if (!s || !s.box.isConnected) s = make(k); if (!s) return;
+      var now = performance.now();
+      if (s.state !== "conv") { for (var q in S) if (q !== k && S[q].state === "conv") set(S[q], "done", 1, q); set(s, "conv", p, k); }
+      if (now - s.t < 330 && p < 0.999) return; s.t = now;
+      paint(s, src, src.width, src.height); set(s, "conv", p, k);
+    },
+    stop: function () { for (var k in S) { var s = S[k]; s.cv.width = s.cv.height = 1; s.box.remove(); } S = {}; }
+  };
+  // Singel: når en video er valgt og klar, rull videoen fram (også på PC og for HD-videoer)
+  var sv = document.getElementById("sV");
+  if (sv) sv.addEventListener("loadeddata", function () { setTimeout(function () { var st = document.getElementById("sStage"), view = document.getElementById("singleView");
+    if (st && view && !view.hidden && !document.body.classList.contains("zoomed")) show(st); }, 120); });
+  // Dobbel: når begge videoene er lastet (uten 4K-omgjøring), rull dem fram
+  var seen = {};
+  ["vA", "vB"].forEach(function (id) { var v = document.getElementById(id); if (!v) return;
+    v.addEventListener("emptied", function () { seen[id] = false; });
+    v.addEventListener("loadeddata", function () { var first = !seen[id]; seen[id] = true; if (!first) return;
+      setTimeout(function () { var a = document.getElementById("vA"), b = document.getElementById("vB"), st = document.getElementById("stage");
+        if (!a || !b || !st || window.avHdBusy || document.body.classList.contains("zoomed")) return;
+        if (a.readyState >= 2 && b.readyState >= 2 && a.getAttribute("src") && b.getAttribute("src")) show(st); }, 700); }); });
 })();
 </script>
 </body>
