@@ -2665,7 +2665,7 @@ canvas, video { min-width: 0; }
 
   <div class="herorow"><div class="herovids">
   <video class="hero herod" src="av/forside-dobbel.mp4?v=10474" poster="av/forside-dobbel.jpg" autoplay muted loop playsinline preload="auto" aria-label="Eksempel på analysevideo med ghost og linjer"></video>
-  <video class="hero herosingel" src="av/forside-singel.mp4?v=10474" poster="av/forside-singel.jpg" muted loop playsinline preload="metadata" aria-label="Eksempel på seriebilder i Singel" hidden></video>
+  <video class="hero herosingel" src="av/forside-singel.mp4?v=11050" poster="av/forside-singel.jpg?v=11050" muted loop playsinline preload="metadata" aria-label="Eksempel på seriebilder i Singel" hidden></video>
   <video class="hero heroname" src="av/navngi.mp4" poster="av/navngi.jpg" muted loop playsinline preload="auto" aria-label="Videoer fra mobilen legges i en mappe og navngis på PC-en" hidden></video></div>
   <div class="herotxt">
     <div class="card hcard" data-for="duo"><h2>Dobbel</h2><p><span class="l-no">Lag en film med 2 løpere – side om side, ghost eller ghost med linjer.</span><span class="l-en" lang="en">Make a video with 2 skiers – side by side, ghost or ghost with lines.</span></p></div>
@@ -3416,7 +3416,7 @@ canvas, video { min-width: 0; }
       </figure>
       <figure class="hvid">
         <h2><a href="#singel" data-go="singleView">Singel</a></h2>
-        <a class="vlink" href="#singel" data-go="singleView" tabindex="-1" aria-hidden="true"><video src="av/forside-singel.mp4?v=10474" poster="av/forside-singel.jpg" muted loop playsinline preload="metadata"></video></a>
+        <a class="vlink" href="#singel" data-go="singleView" tabindex="-1" aria-hidden="true"><video src="av/forside-singel.mp4?v=11050" poster="av/forside-singel.jpg?v=11050" muted loop playsinline preload="metadata"></video></a>
       </figure>
     </div>
     <div class="htext">
@@ -10582,7 +10582,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.49 · 03.12.2026";
+  const AV_VERSION = "1.10.50 · 03.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? avDE("Version ") : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
