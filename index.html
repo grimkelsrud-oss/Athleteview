@@ -5995,6 +5995,11 @@ const GhostCore = (() => {
     say(AVL ? avDE("Following the skiers …") : "Følger løperne …"); await new Promise(r => setTimeout(r, 0));
     const tTr = performance.now();
     const Hs = GhostCore.stabH(out, B.c.width, B.c.height);
+    // 1.10.59: der A↔B bare er beregnet (ingen direkte match i nærheten) er «utenfor A sin løype» upålitelig: ingen straff for B
+    const softB = p => { if (GH.softCourse === false || !p) return p; let k = 0;
+      for (let i = 0; i < p.length; i++) { let ok = false; for (let j = Math.max(0, i - 4); j <= Math.min(out.length - 1, i + 4) && !ok; j++) ok = out[j] && out[j].src === "direkte";
+        if (!ok && p[i] && p[i].some(v => v > 0)) { p[i] = p[i].map(() => 0); k++; } }
+      GH.softN = k; return p; };
     // 1.9.44: steder der brukeren har pekt ut løperen underveis (bilde og boks); sporingen tvinges gjennom dem
     const anc = { A: [], B: [] };
     const force = (ds, list, pen) => { const P = pen || ds.map(d => (d || []).map(() => 0));
@@ -6009,7 +6014,7 @@ const GhostCore = (() => {
       GhostCore.trackConf.thin = GH.robust === false ? 0.55 : 0.36; GhostCore.trackConf.hold = GH.hold === true ? Math.round(1 / GH.step) : 10;   // 1.9.87: GH.hold = true viser beregnede hull inntil ca. 1 s (reserve)
       trA = TR(dA, A.c.width, A.c.height, picks && picks.A, out.map(o => o.MA), anc.A.length ? force(dA, anc.A) : undefined);
       // B kjører samme løype som A: personer som havner langt fra A sitt spor (tilskuere, trenere ved siden av) straffes (1.9.41)
-      penB = GhostCore.coursePen(dB, trA, out.map(o => o.MA), Hs, 60);
+      penB = softB(GhostCore.coursePen(dB, trA, out.map(o => o.MA), Hs, 60));
       if (anc.B.length) penB = force(dB, anc.B, penB);
       if (GH.lag === true && GH.robust !== false) penB.lag = GhostCore.courseLag(dB, trA, out.map(o => o.MA), Hs, 120);   // 1.9.88
       trB = TR(dB, B.c.width, B.c.height, picks && picks.B, out.map(o => o.MB), penB);
@@ -6019,7 +6024,7 @@ const GhostCore = (() => {
         if (anc.A.length) penA = force(dA, anc.A, penA);
         if (GH.lag === true) penA.lag = GhostCore.courseLag(dA, trB, out.map(o => o.MB), HsI, 120);
         trA = TR(dA, A.c.width, A.c.height, picks && picks.A, out.map(o => o.MA), penA);
-        penB = GhostCore.coursePen(dB, trA, out.map(o => o.MA), Hs, 60);
+        penB = softB(GhostCore.coursePen(dB, trA, out.map(o => o.MA), Hs, 60));
         if (anc.B.length) penB = force(dB, anc.B, penB);
         if (GH.lag === true) penB.lag = GhostCore.courseLag(dB, trA, out.map(o => o.MA), Hs, 120);
         trB = TR(dB, B.c.width, B.c.height, picks && picks.B, out.map(o => o.MB), penB);
@@ -6080,7 +6085,7 @@ const GhostCore = (() => {
       for (const k of ["A", "B"]) {
         const x = k === "A" ? A : B, tr = k === "A" ? trA : trB, c = k === "A" ? cA : cB, Ms = out.map(o => o && o[k === "A" ? "MA" : "MB"]);
         const good = j => j >= 0 && j < n && tr[j] && c[j] >= 0.45, gaps = [];
-        for (let i = 0; i < n; ) { if (!good(i)) { let e = i; while (e < n && !good(e)) e++; if (e - i >= 4 && e - i <= 75 && good(i - 1) && good(i - 2) && (e < n || GH.zoomSok !== false)) gaps.push([i, e]); i = e; } else i++; }
+        for (let i = 0; i < n; ) { if (!good(i)) { let e = i; while (e < n && !good(e)) e++; if (e - i >= 4 && e - i <= (GH.gapMax || 150) && good(i - 1) && good(i - 2) && (e < n || GH.zoomSok !== false)) gaps.push([i, e]); i = e; } else i++; }
         for (const [g0, g1] of gaps) {
           if (st.stopReq) break;
           const b0 = tr[g0 - 1]; let cx = b0[0] + b0[2] / 2, cy = b0[1] + b0[3] / 2, h = Math.max(szOf(b0), 4), vx = 0, vy = 0;
@@ -10730,7 +10735,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.58 · 08.12.2026";
+  const AV_VERSION = "1.10.59 · 08.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? avDE("Version ") : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
