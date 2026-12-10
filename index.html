@@ -6235,7 +6235,9 @@ const GhostCore = (() => {
     const maxZoom0 = clamp(zShort / 430, 1.5, GH.hdZoom !== false && zShort <= 1200 ? 2 : 5);   // 1.10.20: HD høyst 2×
     let darkCap = 99; GH.darkZoom = null;   // 1.10.65: mørk film zoomes ikke dypere enn HD/mobil (uskarphet og korn blåses ikke opp)
     try { if (window.avDarkZoom !== false && window.avDarkProbe && window.avDarkProbe([SRC(A.p), SRC(B.p)])) darkCap = +window.avDarkZoomMax || 2; } catch (e) {}
-    const maxZoom = Math.min(maxZoom0, darkCap); if (maxZoom < maxZoom0) GH.darkZoom = [+maxZoom0.toFixed(1), maxZoom];
+    const allCap = +window.avZoomMax || 2.5;   // 1.10.66: høyst 2,5× for alle filmer (4K ble blåst opp opptil 5×)
+    const maxZoom = Math.min(maxZoom0, darkCap, allCap); if (maxZoom < maxZoom0) GH.darkZoom = [+maxZoom0.toFixed(1), maxZoom];
+    const zAir = +window.avZoomAir || 2.7;   // 1.10.66: mer luft rundt løperne (før 2,3)
     // Utzooming: er B utenfor A-bildet (A zoomet inn eller panorert bort), vises et større område, opptil 4 ganger A-bildet.
     // Området rundt A-bildet fylles da med Bs film, lagt på plass med bakgrunnsmatchingen.
     const MAX_OUT = 4, inside = b => b && b[0] + b[2] / 2 > 0 && b[0] + b[2] / 2 < W && b[1] + b[3] / 2 > 0 && b[1] + b[3] / 2 < Hh;
@@ -6246,7 +6248,7 @@ const GhostCore = (() => {
       if (!bs.length && cA[i] < 0.5) { zx.push(0); zy.push(0); ch.push(Hh); continue; }   // usikker på A: vis hele A-bildet
       if (!bs.length) { zx.push(null); zy.push(null); ch.push(null); continue; }
       const x0 = Math.min(...bs.map(b => b[0])), y0 = Math.min(...bs.map(b => b[1])), x1 = Math.max(...bs.map(b => b[0] + b[2])), y1 = Math.max(...bs.map(b => b[1] + b[3]));
-      const h = clamp(Math.max((y1 - y0) * 2.3, (x1 - x0) * 1.8 / ar, (x1 - x0 + 0.15 * W) / ar), Hh / maxZoom, Hh * MAX_OUT), w = h * ar;
+      const h = clamp(Math.max((y1 - y0) * zAir, (x1 - x0) * 1.8 / ar, (x1 - x0 + 0.15 * W) / ar), Hh / maxZoom, Hh * MAX_OUT), w = h * ar;
       // plassering: helst innenfor A-bildet (eller dekke det helt), men alltid med begge løperne
       const place = (d, size, lo, hi, F) => {
         const fLo = Math.min(0, F - size), fHi = Math.max(0, F - size), cLo = hi - size, cHi = lo;
@@ -7446,7 +7448,7 @@ const GhostCore = (() => {
     if (r4k) for (const p of [P.A, P.B]) { p.url = p.hdUrl; p.pcOn = false; p.v.src = p.url; p.v.load(); }   // tilbake til HD-kopien for neste analyse
     let encCut = null; if (encErr && i > 30) { encCut = encErr; encErr = null; }   // 1.9.57: behold filmen fram hit
     if (encErr || i === 0) { els.stop.hidden = true; els.bar.hidden = true; say((AVL ? avDE("Could not make the video: ") : "Kunne ikke lage videoen: ") + (encErr ? encErr.message : "ingen bilder"), true); ui(); return; }
-    st.method = `ghost${lines ? " med linjer" : ""} · analyse ${secA.toFixed(1)} s (${G.n} bilder, bakgrunn matchet direkte i ${Math.round(G.okFrac * 100)} %, ${GH.bro || 0} via bro) · video ${((performance.now() - ts) / 1000).toFixed(1)} s` + (GH.cam ? ` · kamerabevegelse A ${GH.cam[0]} / B ${GH.cam[1]} px` : "") + (GH.steadyPx != null ? ` · ro ${GH.steadyPx} px` : "") + (GH.segUse ? ` · utklipp ${GH.segUse}` : "") + (GH.snowCut ? ` · snøsprut fjernet i ${GH.snowCut} bilder` : "") + (GH.feetN != null ? ` · ski fra første runde ${GH.feetReuse}/${GH.feetN}, hentet på nytt ${GH.feetSeek} bilder, skiene ${((GH.T.feet || 0) / 1000).toFixed(1)} s` + (GH.fcDiff && GH.fcDiff.length ? (() => { const v = GH.fcDiff.slice().sort((x, y) => x - y), q = f => v[Math.min(v.length - 1, Math.floor(f * v.length))]; return ` · kontroll ski n ${v.length} median ${q(0.5)} p90 ${q(0.9)} maks ${v[v.length - 1]} (løperhøyder)`; })() : "") : "") + (window.avDarkNote ? window.avDarkNote() : "") + (GH.darkZoom ? ` · zoomtak ${GH.darkZoom[1]}× (før ${GH.darkZoom[0]}×)` : "") + (GH.segHold ? ` · maske holdt ${GH.segHold}` : "") + (GH.chainN ? ` · kjede ${GH.chainOk}/${GH.chainN} hull` : "") + (GH.fillN ? ` · fylt langs løypa ${GH.fillN} bilder` : "") + (GH.rvOk ? ` · bilde-vent ${GH.rvOk}` : "") + (GH.snapN ? ` · bildekopi ${GH.snapN}` : "") + (GH.filtSoft ? ` · kontrast i kode` : "") + (GH.segNormN ? ` · lysstrukket ${GH.segNormN}` : "") + (GH.reuseN ? ` · samme bilde ${GH.reuseN}` : "") + (GH.fixedN ? ` · faste ting avvist ${GH.fixedN}` : "") + (GH.goneN ? ` · ut av bildet ${GH.goneN}` : "") + (GH.endWho ? ` · slutt: ${GH.endWho} ut av bildet` : "") + (GH.uroWhy ? ` · uro ${GH.uroWhy}` : "") + (GH.skipN ? ` · uskarpe hoppet over ${GH.skipN}, målt fra anker ${GH.skipBack || 0}` : "") + (GH.gapN ? ` · hullsøk ${GH.gapOk || 0}/${(GH.gapOk || 0) + (GH.gapBad || 0)}${GH.zsOne ? `, eneste person ${GH.zsOne}` : ""}` : "") + (GH.lostN ? ` · mistet i kanten ${GH.lostN}, tilbake ${GH.lostBack || 0}` : "") + (GH.roiFix ? ` · søket rettet sporingen ${GH.roiFix}` : "") + (GH.reseatN ? ` · søket flyttet ${GH.reseatN}` : "") + (GH.goneFalse ? ` · ikke ute likevel ${GH.goneFalse}` : "") + (GH.altDet ? ` · ekstra søk ${GH.altN}/${GH.altDet}` : "") + (GH.wake === true ? " · skjerm holdt på" : GH.wake === false ? " · skjermlås ikke mulig" : "") + (GH.hiddenN ? ` · ventet på synlig side ${GH.hiddenN}` : "") + (GH.plateNote ? ` · ${GH.plateNote} (${GH.plateUse || 0} bilder${GH.plateRej ? `, ${GH.plateRej} avvist` : ""})` : "") + (GH.hdNote ? ` · ${GH.hdNote}` : "") + (r4k ? " · film fra 4K" : "") + (encRe ? ` · ny videokoder ${encRe}` : "") + (window.avPlay && (avPlay.ok || avPlay.miss) ? ` · avspilt ${avPlay.ok}/${avPlay.ok + avPlay.miss}` : "") +
+    st.method = `ghost${lines ? " med linjer" : ""} · analyse ${secA.toFixed(1)} s (${G.n} bilder, bakgrunn matchet direkte i ${Math.round(G.okFrac * 100)} %, ${GH.bro || 0} via bro) · video ${((performance.now() - ts) / 1000).toFixed(1)} s` + (GH.cam ? ` · kamerabevegelse A ${GH.cam[0]} / B ${GH.cam[1]} px` : "") + (GH.steadyPx != null ? ` · ro ${GH.steadyPx} px` : "") + (GH.segUse ? ` · utklipp ${GH.segUse}` : "") + (GH.snowCut ? ` · snøsprut fjernet i ${GH.snowCut} bilder` : "") + (GH.feetN != null ? ` · ski fra første runde ${GH.feetReuse}/${GH.feetN}, hentet på nytt ${GH.feetSeek} bilder, skiene ${((GH.T.feet || 0) / 1000).toFixed(1)} s` + (GH.fcDiff && GH.fcDiff.length ? (() => { const v = GH.fcDiff.slice().sort((x, y) => x - y), q = f => v[Math.min(v.length - 1, Math.floor(f * v.length))]; return ` · kontroll ski n ${v.length} median ${q(0.5)} p90 ${q(0.9)} maks ${v[v.length - 1]} (løperhøyder)`; })() : "") : "") + (window.avDarkNote ? window.avDarkNote() : "") + (GH.darkZoom ? ` · zoomtak ${GH.darkZoom[1]}× (før ${GH.darkZoom[0]}×)` : "") + (window.avDayWbN && !window.avDarkNow ? ` · fargestikk dempet ${(window.avDayWbLast || []).join("/")}` : "") + (GH.segHold ? ` · maske holdt ${GH.segHold}` : "") + (GH.chainN ? ` · kjede ${GH.chainOk}/${GH.chainN} hull` : "") + (GH.fillN ? ` · fylt langs løypa ${GH.fillN} bilder` : "") + (GH.rvOk ? ` · bilde-vent ${GH.rvOk}` : "") + (GH.snapN ? ` · bildekopi ${GH.snapN}` : "") + (GH.filtSoft ? ` · kontrast i kode` : "") + (GH.segNormN ? ` · lysstrukket ${GH.segNormN}` : "") + (GH.reuseN ? ` · samme bilde ${GH.reuseN}` : "") + (GH.fixedN ? ` · faste ting avvist ${GH.fixedN}` : "") + (GH.goneN ? ` · ut av bildet ${GH.goneN}` : "") + (GH.endWho ? ` · slutt: ${GH.endWho} ut av bildet` : "") + (GH.uroWhy ? ` · uro ${GH.uroWhy}` : "") + (GH.skipN ? ` · uskarpe hoppet over ${GH.skipN}, målt fra anker ${GH.skipBack || 0}` : "") + (GH.gapN ? ` · hullsøk ${GH.gapOk || 0}/${(GH.gapOk || 0) + (GH.gapBad || 0)}${GH.zsOne ? `, eneste person ${GH.zsOne}` : ""}` : "") + (GH.lostN ? ` · mistet i kanten ${GH.lostN}, tilbake ${GH.lostBack || 0}` : "") + (GH.roiFix ? ` · søket rettet sporingen ${GH.roiFix}` : "") + (GH.reseatN ? ` · søket flyttet ${GH.reseatN}` : "") + (GH.goneFalse ? ` · ikke ute likevel ${GH.goneFalse}` : "") + (GH.altDet ? ` · ekstra søk ${GH.altN}/${GH.altDet}` : "") + (GH.wake === true ? " · skjerm holdt på" : GH.wake === false ? " · skjermlås ikke mulig" : "") + (GH.hiddenN ? ` · ventet på synlig side ${GH.hiddenN}` : "") + (GH.plateNote ? ` · ${GH.plateNote} (${GH.plateUse || 0} bilder${GH.plateRej ? `, ${GH.plateRej} avvist` : ""})` : "") + (GH.hdNote ? ` · ${GH.hdNote}` : "") + (r4k ? " · film fra 4K" : "") + (encRe ? ` · ny videokoder ${encRe}` : "") + (window.avPlay && (avPlay.ok || avPlay.miss) ? ` · avspilt ${avPlay.ok}/${avPlay.ok + avPlay.miss}` : "") +
       ` · start A ${(startT() + P.A.s).toFixed(2)} / B ${(startT() + P.B.s).toFixed(2)} s · personfinner ${window.avDet || "?"}` +
       (segFail ? ` · utklipp feilet ${segFail}` : "") + ` · ${cfg.mux === "avc" ? "H.264" : "VP9"} · ` +
       [P.A, P.B].map(p => p.k + ": " + (p.fs ? `fil (${p.fs.codec}${p.fs.sw ? ", programvare" : ", maskinvare"}${p.fs.ok ? "" : ", falt tilbake"}, ${p.fs.resets} starter${p.fs.misses ? `, ${p.fs.misses} omstart` : ""}${p.fs.check ? `, sjekk ${p.fs.check.d}/${p.fs.check.lum}/${p.fs.check.rep ?? "-"}` : ""}${p.fs.staleBad ? ", samme bilde" : ""}${p.fs.missBad ? ", mister bilder" : ""})` : "avspiller" + (p.fsWhy ? ` (${p.fsWhy})` : ""))).join(" · ") + (GH.gapN ? ` · hullsøk ${GH.gapOk}/${GH.gapOk + GH.gapBad} hull, ${GH.gapN} bilder, ${((GH.T.gap || 0) / 1000).toFixed(1)} s` : "") + (GH.exactN ? ` · nøyaktige bilder ${GH.exactN}${GH.freshWait ? `, ventet ${GH.freshWait}` : ""}${GH.freshMove ? `, byttet ${GH.freshMove}` : ""}${GH.freshRe ? `, hoppet på nytt ${GH.freshRe}` : ""}${GH.freshRev ? `, lastet på nytt ${GH.freshRev}` : ""}` : "") + " · " +
@@ -10899,7 +10901,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.65 · 10.12.2026";
+  const AV_VERSION = "1.10.66 · 10.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? avDE("Version ") : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
@@ -11802,7 +11804,7 @@ const GhostCore = (() => {
     srcs.forEach(function (s) { try { var o = score(s); if (o) DS.push(o); } catch (e) {} });
   };
   window.avDarkProbe = function (srcs) {
-    window.avDarkNow = false; window.avDarkInfo = null; DN = null; window.avWbN = 0; window.avWbLast = null; DNn = 0;
+    window.avDarkNow = false; window.avDarkInfo = null; DN = null; window.avWbN = 0; window.avWbLast = null; DNn = 0; window.avDayWbN = 0; window.avDayWbLast = null;
     try {
       var sc = window.avDarkAvg !== false && DS && DS.length >= 2 ? DS : srcs.map(function (s) { try { return score(s); } catch (e) { return null; } }).filter(Boolean); if (!sc.length) return false;
       var dark = sc.reduce(function (a, o) { return a + o.dark; }, 0) / sc.length, snow = sc.reduce(function (a, o) { return a + o.snow; }, 0) / sc.length;
@@ -11935,9 +11937,10 @@ const GhostCore = (() => {
   // fra gult til blått lys). Av: window.avWbLocal=false (ett tall for hele bildet), window.avWbSlow=true (gammel fart).
   var WZ = null, ZX = 8, ZY = 6;
   function gain(m, my, ST) { return Math.max(0.72, Math.min(1.4, 1 + ST * (my / Math.max(1, m) - 1))); }
-  window.avWbMap = function (cv, i) {
+  window.avWbMap = function (cv, i, opt) {
     if (window.avWB === false) return null;
-    if (i === 0 || !WZ || WZ.W !== cv.width || WZ.H !== cv.height) WZ = { W: cv.width, H: cv.height, g: null, c: mk(ZX, ZY), s: mk(96, 54) };
+    opt = opt || {};
+    if (i === 0 || !WZ || WZ.W !== cv.width || WZ.H !== cv.height || WZ.day !== !!opt.day) WZ = { W: cv.width, H: cv.height, g: null, c: mk(ZX, ZY), s: mk(96, 54), day: !!opt.day };
     var slow = window.avWbSlow === true;
     if (i % (slow ? 8 : 2) === 0 || !WZ.g) {
       var sg = WZ.s.getContext("2d", { willReadFrequently: true }); sg.drawImage(cv, 0, 0, 96, 54);
@@ -11950,9 +11953,9 @@ const GhostCore = (() => {
         var z = (Math.min(ZY - 1, Math.floor(y / 9)) * ZX + Math.min(ZX - 1, Math.floor(x / 12))) * 4;
         Z[z] += d[o]; Z[z + 1] += d[o + 1]; Z[z + 2] += d[o + 2]; Z[z + 3]++; T[0] += d[o]; T[1] += d[o + 1]; T[2] += d[o + 2]; T[3]++; }
       if (T[3] > 40) {
-        var ST = 0.9, gm0 = [T[0] / T[3], T[1] / T[3], T[2] / T[3]], gy = (gm0[0] + gm0[1] + gm0[2]) / 3, G = gm0.map(function (m) { return gain(m, gy, ST); });
+        var ST = opt.st || 0.9, gm0 = [T[0] / T[3], T[1] / T[3], T[2] / T[3]], gy = (gm0[0] + gm0[1] + gm0[2]) / 3, G = gm0.map(function (m) { return gain(m, gy, ST); });
         var raw = new Float64Array(ZX * ZY * 3);
-        for (var zz = 0; zz < ZX * ZY; zz++) { var n = Z[zz * 4 + 3], w = window.avWbLocal === false ? 0 : Math.min(1, n / 30);
+        for (var zz = 0; zz < ZX * ZY; zz++) { var n = Z[zz * 4 + 3], w = window.avWbLocal === false || opt.global ? 0 : Math.min(1, n / 30);
           if (n >= 6) { var mm = [Z[zz * 4] / n, Z[zz * 4 + 1] / n, Z[zz * 4 + 2] / n], my = (mm[0] + mm[1] + mm[2]) / 3;
             for (var ch = 0; ch < 3; ch++) raw[zz * 3 + ch] = w * gain(mm[ch], my, ST) + (1 - w) * G[ch]; }
           else for (var ch2 = 0; ch2 < 3; ch2++) raw[zz * 3 + ch2] = G[ch2]; }
@@ -12049,7 +12052,9 @@ const GhostCore = (() => {
         }
       }
       var f = [], H = st.hi, L = st.lo, wbB = 1;
-      var wz = dark && window.avWB !== false && window.avWbMap ? window.avWbMap(cv, i) : null;   // 1.10.64: hvitbalanse per felt
+      var wz = dark && window.avWB !== false && window.avWbMap ? window.avWbMap(cv, i)
+        : !dark && window.avDayWB !== false && window.avWbMap ? window.avWbMap(cv, i, { st: 0.5, global: true, day: true }) : null;   // 1.10.64: hvitbalanse per felt; 1.10.66: halv i dagslys
+      if (wz && !dark) { window.avDayWbN = (window.avDayWbN || 0) + 1; window.avDayWbLast = window.avWbLast; }
       if (wz) { window.avWbApply(cv, ctx, wz); wbB = wz.gm; }
       else if (dark && st.wb && window.avWB !== false) {   // fargene ganges ned med multiply, lysstyrken tas igjen under (brightness)
         var gm = Math.max(st.wb[0], st.wb[1], st.wb[2]);
@@ -12064,7 +12069,7 @@ const GhostCore = (() => {
         var b = 254.9 / (H + 0.991 * L), k = 112 / Math.max(20, H * b - 128);
         var soft = dark && window.avDarkSoft !== false;   // 1.10.65: mildere i mørk film
         b = Math.max(1, Math.min(soft ? 1.35 : 1.5, b)); k = Math.max(1, Math.min(soft ? 1.1 : dark ? 1.25 : 1.6, k));   // 1.10.60: mykere kontrast i mørk film
-        if (b >= 1.02 || k >= 1.04 || wbB > 1.005) { f.push("brightness(" + Math.min(1.9, b * wbB).toFixed(3) + ")", "contrast(" + k.toFixed(3) + ")"); if (!dark) f.push("saturate(" + (1 + 0.5 * (k - 1)).toFixed(3) + ")"); wbB = 1; window.avLevelsLast = { lo: Math.round(L), hi: Math.round(H), b: +b.toFixed(2), k: +k.toFixed(2) }; }
+        if (b >= 1.02 || k >= 1.04 || wbB > 1.005) { f.push("brightness(" + Math.min(1.9, b * wbB).toFixed(3) + ")", "contrast(" + k.toFixed(3) + ")"); if (!dark) f.push("saturate(" + (1 + (window.avDaySat === false ? 0.5 : 0.125) * (k - 1)).toFixed(3) + ")"); /* 1.10.66: mindre ekstra metning */ wbB = 1; window.avLevelsLast = { lo: Math.round(L), hi: Math.round(H), b: +b.toFixed(2), k: +k.toFixed(2) }; }
       }
       if (wbB > 1.005) f.push("brightness(" + wbB.toFixed(3) + ")");   // hvitbalansen alene
       if (!f.length) return;
