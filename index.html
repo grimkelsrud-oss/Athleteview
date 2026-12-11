@@ -11016,7 +11016,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.72 · 11.12.2026";
+  const AV_VERSION = "1.10.73 · 11.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? avDE("Version ") : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
@@ -12352,11 +12352,13 @@ const GhostCore = (() => {
 })();
 </script>
 <script>
-/* ---- statistikk per steg (Umami) ---- */
+/* ---- statistikk per steg (Umami) ---- */ /* 1.10.73 statsjekk */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var DEBUG = /[?&]stat=1\b/.test(location.search);
   try { if (localStorage.getItem("av.stat") === "1") DEBUG = true; } catch (e) {}
+  /* 1.10.73 statsjekk: ?stat=2 viser OG sender, med status per linje */
+  var SENDDBG = /[?&]stat=2\b/.test(location.search); if (SENDDBG) DEBUG = true;
   var LOG = window.avStatLog = [];
   var box = null;
   function show(n, d) {
@@ -12368,12 +12370,30 @@ const GhostCore = (() => {
       box.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:99999;max-width:min(94vw,460px);max-height:22vh;overflow:hidden;opacity:.9;background:rgba(20,32,43,.92);color:#fff;font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre-wrap;word-break:break-word";
       box.title = "Statistikk (bare synlig med ?stat=1)";
       document.body.appendChild(box);
+      box.style.maxHeight = "34vh";
+      var hd = document.createElement("div"); hd.style.cssText = "color:#ffd23f";
+      hd.textContent = SENDDBG ? "Statistikk-test: hendelsene SENDES til Umami (?stat=2)" : "Statistikk-test: hendelsene vises bare, sendes IKKE (?stat=1)";
+      box.appendChild(hd);
     }
     var line = document.createElement("div");
     line.textContent = LOG[LOG.length - 1][0] + "  " + n + (d ? "  " + JSON.stringify(d) : "");
     box.appendChild(line); box.scrollTop = box.scrollHeight;
   }
-  window.avStatShow = DEBUG ? function (n, d) { show(n, d); return true; } : function (n, d) { show(n, d); };
+  window.avStatShow = (DEBUG && !SENDDBG) ? function (n, d) { show(n, d); return true; } : function (n, d) { show(n, d); };
+  function note(t, c) {
+    if (!DEBUG || !box) return;
+    var l = box.lastChild; if (!l) return;
+    var s = document.createElement("span"); s.style.color = c || "#38d15a"; s.textContent = "  " + t; l.appendChild(s); box.scrollTop = box.scrollHeight;
+  }
+  function umamiStatus() {
+    var dis = false; try { dis = !!localStorage.getItem("umami.disabled"); } catch (e) {}
+    if (dis) return ["Umami er slått av i denne nettleseren (localStorage umami.disabled). Ingenting telles herfra.", "#ff8080"];
+    if (!/(^|\.)athleteview\.no$/.test(location.hostname)) return ["Ikke athleteview.no: Umami teller bare på www.athleteview.no / athleteview.no.", "#ffd23f"];
+    if (window.umami && typeof window.umami.track === "function") return ["Umami er lastet ✓", "#38d15a"];
+    return ["Umami er IKKE lastet (trolig blokkert av en annonse-/sporingsblokker i nettleseren). Ingenting telles herfra.", "#ff8080"];
+  }
+  window.avStatStatus = umamiStatus;
+  if (DEBUG) setTimeout(function () { var u = umamiStatus(); show("Umami-status", null); note(u[0], u[1]); }, 4000);
 
   /* ---- enhet, plattform og oppløsning (ingen personopplysninger) ---- */
   var ua = navigator.userAgent || "";
@@ -12401,17 +12421,18 @@ const GhostCore = (() => {
   function send(n, extra) {
     var d = base(extra);
     if (window.avStatShow && window.avStatShow(n, d) === true) return;   /* feilsøking: vis bare */
-    if (window.umami && typeof window.umami.track === "function") { try { window.umami.track(n, d); } catch (e) {} return; }
+    if (window.umami && typeof window.umami.track === "function") { try { window.umami.track(n, d); note("sendt ✓"); } catch (e) { note("feil ved sending: " + e, "#ff8080"); } return; }
+    note("venter på Umami …", "#ffd23f");
     q.push([n, d]); if (q.length > 50) q.shift();
     if (!timer) timer = setInterval(flush, 1500);
   }
   var q = [], timer = null, tries = 0;
   function flush() {
     if (window.umami && typeof window.umami.track === "function") {
-      while (q.length) { var x = q.shift(); try { window.umami.track(x[0], x[1]); } catch (e) {} }
+      while (q.length) { var x = q.shift(); try { window.umami.track(x[0], x[1]); show(x[0] + " (fra kø)", null); note("sendt ✓"); } catch (e) {} }
       clearInterval(timer); timer = null; tries = 0; return;
     }
-    if (++tries > 40) { clearInterval(timer); timer = null; tries = 0; }
+    if (++tries > 400) { clearInterval(timer); timer = null; tries = 0; if (q.length) { show("Umami", null); note(q.length + " hendelser ble ikke sendt: Umami ble aldri lastet", "#ff8080"); } }
   }
   var now = function () { return Date.now(); };
   var secs = function (t0) { return t0 ? Math.max(0, Math.round((now() - t0) / 100) / 10) : 0; };
