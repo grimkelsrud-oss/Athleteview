@@ -54,11 +54,17 @@ body { margin: 0; }
   window.avGpuLost = 0;
   if (typeof AVLANG !== "undefined" && AVLANG === "de" && typeof AVDE !== "undefined" && AVDE) Object.assign(AVDE, {
     "The video is not showing (black image). The browser's graphics have probably stopped working.": "Das Video wird nicht angezeigt (schwarzes Bild). Die Grafik des Browsers funktioniert vermutlich nicht mehr.",
-    "Save the analysis video first if you have not done so. Then reload the page. If that does not help, close the browser completely and open it again.": "Speichere zuerst das Analysevideo, falls noch nicht geschehen. Lade dann die Seite neu. Hilft das nicht, schließe den Browser vollständig und öffne ihn erneut.",
+    "Save the analysis video first if you have not done so. Then restart the browser: in Chrome, type chrome://restart in the address bar and press Enter (your tabs come back). Reloading the page is not enough.": "Speichere zuerst das Analysevideo, falls noch nicht geschehen. Starte dann den Browser neu: In Chrome chrome://restart in die Adressleiste eingeben und Enter drücken (die Tabs kommen zurück). Die Seite neu zu laden reicht nicht.",
     "The browser's video encoder stopped during the work, but Athleteview restarted it and the video is finished.": "Der Video-Encoder des Browsers ist während der Arbeit ausgefallen, aber Athleteview hat ihn neu gestartet und das Video ist fertig.",
     "The browser's graphics stopped working during the work, and the video stops early.": "Die Grafik des Browsers ist während der Arbeit ausgefallen, und das Video endet zu früh.",
-    "Save the video. If the videos turn black afterwards, close the browser completely and open it again.": "Speichere das Video. Werden die Videos danach schwarz, schließe den Browser vollständig und öffne ihn erneut.",
-    "Reload page": "Seite neu laden", "Close": "Schließen"
+    "Save the video. If the videos turn black afterwards, restart the browser (in Chrome: type chrome://restart in the address bar).": "Speichere das Video. Werden die Videos danach schwarz, starte den Browser neu (in Chrome: chrome://restart in die Adressleiste eingeben).",
+    "Reload page": "Seite neu laden", "Close": "Schließen",
+    "The browser's graphics restarted. Athleteview is reloading the videos and continues in a moment.": "Die Grafik des Browsers wurde neu gestartet. Athleteview lädt die Videos neu und macht gleich weiter.",
+    "Please wait. Do not close the page.": "Bitte warten. Schließe die Seite nicht.",
+    "The videos are back. Athleteview continues.": "Die Videos sind zurück. Athleteview macht weiter.",
+    "The browser's graphics stopped working in the previous video. Reload the page before you make a new video.": "Die Grafik des Browsers ist beim vorherigen Video ausgefallen. Lade die Seite neu, bevor du ein neues Video erstellst.",
+    "Save the analysis video first if you want to keep it.": "Speichere zuerst das Analysevideo, wenn du es behalten möchtest.",
+    "the browser's graphics stopped working.": "die Grafik des Browsers ist ausgefallen."
   });
   var T = function (en, nb) { return (typeof AVL !== "undefined" && AVL) ? (typeof avDE === "function" ? avDE(en) : en) : nb; };
   var hook = function (C) {
@@ -82,16 +88,24 @@ body { margin: 0; }
     }
     box.dataset.kind = kind; box.hidden = false; box.innerHTML = "";
     var p = document.createElement("div"), p2 = document.createElement("div"); p2.style.marginTop = "4px";
-    if (kind === "black") {
+    if (kind === "recover" || kind === "recovered") {
+      p.textContent = kind === "recover" ? T("The browser's graphics restarted. Athleteview is reloading the videos and continues in a moment.", "Grafikken i nettleseren startet på nytt. Athleteview laster videoene inn igjen og fortsetter om litt.")
+        : T("The videos are back. Athleteview continues.", "Videoene er tilbake. Athleteview fortsetter.");
+      p2.textContent = kind === "recover" ? T("Please wait. Do not close the page.", "Vent litt. Ikke lukk siden.") : "";
+      if (kind === "recovered") setTimeout(function () { if (box && box.dataset.kind === "recovered") box.hidden = true; }, 4000);
+    } else if (kind === "before") {
+      p.textContent = T("The browser's graphics stopped working in the previous video. Reload the page before you make a new video.", "Grafikken i nettleseren falt ut i forrige film. Last inn siden på nytt før du lager en ny film.");
+      p2.textContent = T("Save the analysis video first if you want to keep it.", "Lagre analysevideoen først hvis du vil beholde den.");
+    } else if (kind === "black") {
       p.textContent = T("The video is not showing (black image). The browser's graphics have probably stopped working.", "Videoen vises ikke (svart bilde). Grafikken i nettleseren har trolig falt ut.");
-      p2.textContent = T("Save the analysis video first if you have not done so. Then reload the page. If that does not help, close the browser completely and open it again.", "Lagre analysevideoen først hvis du ikke har gjort det. Last så inn siden på nytt. Hjelper ikke det, lukk nettleseren helt og åpne den igjen.");
+      p2.textContent = T("Save the analysis video first if you have not done so. Then restart the browser: in Chrome, type chrome://restart in the address bar and press Enter (your tabs come back). Reloading the page is not enough.", "Lagre analysevideoen først hvis du ikke har gjort det. Start så nettleseren på nytt: i Chrome skriver du chrome://restart i adressefeltet og trykker Enter (fanene kommer tilbake). Å laste inn siden på nytt er ikke nok.");
     } else {
       p.textContent = kind === "cut" ? T("The browser's graphics stopped working during the work, and the video stops early.", "Grafikken i nettleseren falt ut underveis, og filmen stopper litt for tidlig.")
         : T("The browser's video encoder stopped during the work, but Athleteview restarted it and the video is finished.", "Videokoderen i nettleseren falt ut underveis, men Athleteview startet den igjen, og filmen ble ferdig.");
-      p2.textContent = T("Save the video. If the videos turn black afterwards, close the browser completely and open it again.", "Lagre filmen. Blir videoene svarte etterpå, lukk nettleseren helt og åpne den igjen.");
+      p2.textContent = T("Save the video. If the videos turn black afterwards, restart the browser (in Chrome: type chrome://restart in the address bar).", "Lagre filmen. Blir videoene svarte etterpå, start nettleseren på nytt (i Chrome: skriv chrome://restart i adressefeltet).");
     }
     box.appendChild(p); box.appendChild(p2);
-    if (kind === "black") {
+    if (kind === "black" || kind === "before") {
       var r = document.createElement("button"); r.type = "button"; r.textContent = T("Reload page", "Last inn på nytt");
       r.style.cssText = "margin-top:8px;padding:6px 14px;border-radius:8px;border:1px solid #b77a1c;background:#fff;font:inherit;cursor:pointer";
       r.addEventListener("click", function () { location.reload(); }); box.appendChild(r);
@@ -7124,12 +7138,14 @@ const GhostCore = (() => {
     let encErr = null, encRe = 0, enc = null, encLast = null, encCfg = cfg.cfg, encSw = null, desc0 = null, L0 = 4; GH.encWhy = []; GH.encSw = null; GH.encInj = 0;
     // 1.10.74: grafikkrasj (GPU-prosessen i Chrome) tar maskinvarekoderen. Vent litt, bytt til programvarekoding, og legg
     // SPS/PPS inn i nøkkelbildene hvis den nye koderen lager andre parametre enn den første (muxeren beholder første avcC).
-    const gpu0 = window.avGpuLost || 0;
+    const gpu0 = window.avGpuLost || 0; let gpuSeen = gpu0; GH.gpuRec = 0; GH.gpuBack = 0;
+    const sbC = Object.assign(document.createElement("canvas"), { width: 8, height: 8 }), sbG = sbC.getContext("2d", { willReadFrequently: true });
+    const srcBlack = s => { try { if (!s || !(s.videoWidth || s.width)) return false; sbG.clearRect(0, 0, 8, 8); sbG.drawImage(s, 0, 0, 8, 8); const d = sbG.getImageData(0, 0, 8, 8).data; for (let k = 0; k < d.length; k += 4) if (d[k] > 6 || d[k + 1] > 6 || d[k + 2] > 6) return false; return true; } catch (e) { return false; } };
     const u8 = d => d instanceof ArrayBuffer ? new Uint8Array(d) : new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
     const sameB = (a, b) => { if (a.length !== b.length) return false; for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false; return true; };
     const nals = (b, L) => { const out = []; for (let o = 0; o + L <= b.length; ) { let n = 0; for (let k = 0; k < L; k++) n = n * 256 + b[o + k]; o += L; if (n <= 0 || o + n > b.length) break; out.push(b.subarray(o, o + n)); o += n; } return out; };
     const packN = (list, L) => { let t = 0; for (const x of list) t += L + x.length; const r = new Uint8Array(t); let o = 0; for (const x of list) { for (let k = 0; k < L; k++) r[o + k] = (x.length >>> (8 * (L - 1 - k))) & 255; r.set(x, o + L); o += L + x.length; } return r; };
-    const psOf = d => { const a = u8(d), ps = []; let o = 5; const take = n => { for (let k = 0; k < n && o + 2 <= a.length; k++) { const len = (a[o] << 8) | a[o + 1]; o += 2; ps.push(a.slice(o, o + len)); o += len; } }; take(a[5] & 31); take(a[o++] || 0); return { ps, L: (a[4] & 3) + 1 }; };
+    const psOf = d => { const a = u8(d), ps = []; let o = 6; const take = n => { for (let k = 0; k < n && o + 2 <= a.length; k++) { const len = (a[o] << 8) | a[o + 1]; o += 2; ps.push(a.slice(o, o + len)); o += len; } }; take(a[5] & 31); const nP = a[o] || 0; o++; take(nP); return { ps, L: (a[4] & 3) + 1 }; };
     const mkEnc = c => { let inj = null;
       const e = new VideoEncoder({ output: (chunk, meta) => { let b = new Uint8Array(chunk.byteLength); chunk.copyTo(b);
         const d = meta && meta.decoderConfig && meta.decoderConfig.description;
@@ -7260,6 +7276,23 @@ const GhostCore = (() => {
       let tm = performance.now();
       try { await Promise.all([P.A, P.B].map(p => seekSure(p, p.s + t))); }
       catch (e) { cutErr = e; break; }   // avspilleren gir opp: lagre filmen fram hit i stedet for å miste alt
+      // 1.10.75: grafikkvakt. Falt grafikken ut (eller er kildebildet helt svart), last videoene på nytt før bildet tegnes.
+      if (window.avGpuGuard !== false) {
+        const lostNow = () => (window.avGpuLost || 0) > gpuSeen, blackNow = () => [P.A, P.B].some(p => !(p.fs && p.fs.ok) && srcBlack(SRC(p)));
+        if (lostNow() || blackNow()) {
+          GH.gpuRec = (GH.gpuRec || 0) + 1; if (window.avGpuNotice) window.avGpuNotice("recover");
+          if (m && m.segPick) m.segPick.use = "C";
+          let back = false;
+          for (let tr = 0; tr < 3 && !back; tr++) {
+            await new Promise(r => setTimeout(r, [1500, 3000, 6000][tr]));
+            gpuSeen = window.avGpuLost || 0;
+            for (const p of [P.A, P.B]) { p.pcOn = false; p.pgBad = true; try { await reviveVideo(p); await seekSure(p, p.s + t, true); } catch (e) {} }
+            back = !blackNow();
+          }
+          if (!back) { cutErr = new Error(AVL ? avDE("the browser's graphics stopped working.") : "grafikken i nettleseren falt ut."); break; }
+          GH.gpuBack = (GH.gpuBack || 0) + 1; if (window.avGpuNotice) window.avGpuNotice("recovered");
+        }
+      }
       GH.T.seek2 = (GH.T.seek2 || 0) + performance.now() - tm; tm = performance.now();
       if (window.avLiveOut && i > 0) window.avLiveOut(canvas);   // 1.10.13: vis analysevideoen mens den lages
       if (lp && (f < 0.02 || f > 0.98)) { const q = f > 0.5 ? j + 1 : j; if (!lp.buf.has(q)) try { lp.g.drawImage(SRC(P.B), 0, 0, lp.W, lp.H); lp.buf.set(q, lp.g.getImageData(0, 0, lp.W, lp.H).data);
@@ -7658,7 +7691,7 @@ const GhostCore = (() => {
     if (r4k) for (const p of [P.A, P.B]) { p.url = p.hdUrl; p.pcOn = false; p.v.src = p.url; p.v.load(); }   // tilbake til HD-kopien for neste analyse
     let encCut = null; if (encErr && i > 30) { encCut = encErr; encErr = null; }   // 1.9.57: behold filmen fram hit
     if (encErr || i === 0) { els.stop.hidden = true; els.bar.hidden = true; say((AVL ? avDE("Could not make the video: ") : "Kunne ikke lage videoen: ") + (encErr ? encErr.message : "ingen bilder"), true); ui(); return; }
-    st.method = `ghost${lines ? " med linjer" : ""} · analyse ${secA.toFixed(1)} s (${G.n} bilder, bakgrunn matchet direkte i ${Math.round(G.okFrac * 100)} %, ${GH.bro || 0} via bro) · video ${((performance.now() - ts) / 1000).toFixed(1)} s` + (GH.cam ? ` · kamerabevegelse A ${GH.cam[0]} / B ${GH.cam[1]} px` : "") + (GH.steadyPx != null ? ` · ro ${GH.steadyPx} px` : "") + (GH.segUse ? ` · utklipp ${GH.segUse}` : "") + (GH.snowCut ? ` · snøsprut fjernet i ${GH.snowCut} bilder` : "") + (GH.diffN || GH.diffOverN ? ` · differanse ${GH.diffN} bilder, dagens utklipp ved overlapp ${GH.diffOverN}` : "") + (GH.blendN ? ` · bildeblanding ${GH.blendN} utbilder` : "") + (GH.feetN != null ? ` · ski fra første runde ${GH.feetReuse}/${GH.feetN}, hentet på nytt ${GH.feetSeek} bilder, skiene ${((GH.T.feet || 0) / 1000).toFixed(1)} s` + (GH.fcDiff && GH.fcDiff.length ? (() => { const v = GH.fcDiff.slice().sort((x, y) => x - y), q = f => v[Math.min(v.length - 1, Math.floor(f * v.length))]; return ` · kontroll ski n ${v.length} median ${q(0.5)} p90 ${q(0.9)} maks ${v[v.length - 1]} (løperhøyder)`; })() : "") : "") + (window.avDarkNote ? window.avDarkNote() : "") + (GH.darkZoom ? ` · zoomtak ${GH.darkZoom[1]}× (før ${GH.darkZoom[0]}×)` : "") + (window.avDayWbN && !window.avDarkNow ? ` · fargestikk dempet ${(window.avDayWbLast || []).join("/")}` : "") + (GH.segHold ? ` · maske holdt ${GH.segHold}` : "") + (GH.chainN ? ` · kjede ${GH.chainOk}/${GH.chainN} hull` : "") + (GH.fillN ? ` · fylt langs løypa ${GH.fillN} bilder` : "") + (GH.rvOk ? ` · bilde-vent ${GH.rvOk}` : "") + (GH.snapN ? ` · bildekopi ${GH.snapN}` : "") + (GH.filtSoft ? ` · kontrast i kode` : "") + (GH.segNormN ? ` · lysstrukket ${GH.segNormN}` : "") + (GH.reuseN ? ` · samme bilde ${GH.reuseN}` : "") + (GH.fixedN ? ` · faste ting avvist ${GH.fixedN}` : "") + (GH.goneN ? ` · ut av bildet ${GH.goneN}` : "") + (GH.endWho ? ` · slutt: ${GH.endWho} ut av bildet` : "") + (GH.uroWhy ? ` · uro ${GH.uroWhy}` : "") + (GH.skipN ? ` · uskarpe hoppet over ${GH.skipN}, målt fra anker ${GH.skipBack || 0}` : "") + (GH.gapN ? ` · hullsøk ${GH.gapOk || 0}/${(GH.gapOk || 0) + (GH.gapBad || 0)}${GH.zsOne ? `, eneste person ${GH.zsOne}` : ""}` : "") + (GH.lostN ? ` · mistet i kanten ${GH.lostN}, tilbake ${GH.lostBack || 0}` : "") + (GH.roiFix ? ` · søket rettet sporingen ${GH.roiFix}` : "") + (GH.reseatN ? ` · søket flyttet ${GH.reseatN}` : "") + (GH.goneFalse ? ` · ikke ute likevel ${GH.goneFalse}` : "") + (GH.altDet ? ` · ekstra søk ${GH.altN}/${GH.altDet}` : "") + (GH.wake === true ? " · skjerm holdt på" : GH.wake === false ? " · skjermlås ikke mulig" : "") + (GH.hiddenN ? ` · ventet på synlig side ${GH.hiddenN}` : "") + (GH.plateNote ? ` · ${GH.plateNote} (${GH.plateUse || 0} bilder${GH.plateRej ? `, ${GH.plateRej} avvist` : ""})` : "") + (GH.hdNote ? ` · ${GH.hdNote}` : "") + (r4k ? " · film fra 4K" : "") + (encRe ? ` · ny videokoder ${encRe}${GH.encSw ? `, bytte til ${GH.encSw}` : ""}${GH.encInj ? `, parametre i ${GH.encInj} nøkkelbilder` : ""}${GH.encWhy.length ? ` (${GH.encWhy.slice(0, 3).join("; ")})` : ""}` : "") + ((window.avGpuLost || 0) > gpu0 ? ` · grafikk falt ut ${(window.avGpuLost || 0) - gpu0}` : "") + (window.avPlay && (avPlay.ok || avPlay.miss) ? ` · avspilt ${avPlay.ok}/${avPlay.ok + avPlay.miss}` : "") +
+    st.method = `ghost${lines ? " med linjer" : ""} · analyse ${secA.toFixed(1)} s (${G.n} bilder, bakgrunn matchet direkte i ${Math.round(G.okFrac * 100)} %, ${GH.bro || 0} via bro) · video ${((performance.now() - ts) / 1000).toFixed(1)} s` + (GH.cam ? ` · kamerabevegelse A ${GH.cam[0]} / B ${GH.cam[1]} px` : "") + (GH.steadyPx != null ? ` · ro ${GH.steadyPx} px` : "") + (GH.segUse ? ` · utklipp ${GH.segUse}` : "") + (GH.snowCut ? ` · snøsprut fjernet i ${GH.snowCut} bilder` : "") + (GH.diffN || GH.diffOverN ? ` · differanse ${GH.diffN} bilder, dagens utklipp ved overlapp ${GH.diffOverN}` : "") + (GH.blendN ? ` · bildeblanding ${GH.blendN} utbilder` : "") + (GH.feetN != null ? ` · ski fra første runde ${GH.feetReuse}/${GH.feetN}, hentet på nytt ${GH.feetSeek} bilder, skiene ${((GH.T.feet || 0) / 1000).toFixed(1)} s` + (GH.fcDiff && GH.fcDiff.length ? (() => { const v = GH.fcDiff.slice().sort((x, y) => x - y), q = f => v[Math.min(v.length - 1, Math.floor(f * v.length))]; return ` · kontroll ski n ${v.length} median ${q(0.5)} p90 ${q(0.9)} maks ${v[v.length - 1]} (løperhøyder)`; })() : "") : "") + (window.avDarkNote ? window.avDarkNote() : "") + (GH.darkZoom ? ` · zoomtak ${GH.darkZoom[1]}× (før ${GH.darkZoom[0]}×)` : "") + (window.avDayWbN && !window.avDarkNow ? ` · fargestikk dempet ${(window.avDayWbLast || []).join("/")}` : "") + (GH.segHold ? ` · maske holdt ${GH.segHold}` : "") + (GH.chainN ? ` · kjede ${GH.chainOk}/${GH.chainN} hull` : "") + (GH.fillN ? ` · fylt langs løypa ${GH.fillN} bilder` : "") + (GH.rvOk ? ` · bilde-vent ${GH.rvOk}` : "") + (GH.snapN ? ` · bildekopi ${GH.snapN}` : "") + (GH.filtSoft ? ` · kontrast i kode` : "") + (GH.segNormN ? ` · lysstrukket ${GH.segNormN}` : "") + (GH.reuseN ? ` · samme bilde ${GH.reuseN}` : "") + (GH.fixedN ? ` · faste ting avvist ${GH.fixedN}` : "") + (GH.goneN ? ` · ut av bildet ${GH.goneN}` : "") + (GH.endWho ? ` · slutt: ${GH.endWho} ut av bildet` : "") + (GH.uroWhy ? ` · uro ${GH.uroWhy}` : "") + (GH.skipN ? ` · uskarpe hoppet over ${GH.skipN}, målt fra anker ${GH.skipBack || 0}` : "") + (GH.gapN ? ` · hullsøk ${GH.gapOk || 0}/${(GH.gapOk || 0) + (GH.gapBad || 0)}${GH.zsOne ? `, eneste person ${GH.zsOne}` : ""}` : "") + (GH.lostN ? ` · mistet i kanten ${GH.lostN}, tilbake ${GH.lostBack || 0}` : "") + (GH.roiFix ? ` · søket rettet sporingen ${GH.roiFix}` : "") + (GH.reseatN ? ` · søket flyttet ${GH.reseatN}` : "") + (GH.goneFalse ? ` · ikke ute likevel ${GH.goneFalse}` : "") + (GH.altDet ? ` · ekstra søk ${GH.altN}/${GH.altDet}` : "") + (GH.wake === true ? " · skjerm holdt på" : GH.wake === false ? " · skjermlås ikke mulig" : "") + (GH.hiddenN ? ` · ventet på synlig side ${GH.hiddenN}` : "") + (GH.plateNote ? ` · ${GH.plateNote} (${GH.plateUse || 0} bilder${GH.plateRej ? `, ${GH.plateRej} avvist` : ""})` : "") + (GH.hdNote ? ` · ${GH.hdNote}` : "") + (r4k ? " · film fra 4K" : "") + (encRe ? ` · ny videokoder ${encRe}${GH.encSw ? `, bytte til ${GH.encSw}` : ""}${GH.encInj ? `, parametre i ${GH.encInj} nøkkelbilder` : ""}${GH.encWhy.length ? ` (${GH.encWhy.slice(0, 3).join("; ")})` : ""}` : "") + ((window.avGpuLost || 0) > gpu0 ? ` · grafikk falt ut ${(window.avGpuLost || 0) - gpu0}` : "") + (GH.gpuRec ? ` · videoer lastet på nytt ${GH.gpuBack}/${GH.gpuRec}` : "") + (window.avPlay && (avPlay.ok || avPlay.miss) ? ` · avspilt ${avPlay.ok}/${avPlay.ok + avPlay.miss}` : "") +
       ` · start A ${(startT() + P.A.s).toFixed(2)} / B ${(startT() + P.B.s).toFixed(2)} s · personfinner ${window.avDet || "?"}` +
       (segFail ? ` · utklipp feilet ${segFail}` : "") + ` · ${cfg.mux === "avc" ? "H.264" : "VP9"} · ` +
       [P.A, P.B].map(p => p.k + ": " + (p.fs ? `fil (${p.fs.codec}${p.fs.sw ? ", programvare" : ", maskinvare"}${p.fs.ok ? "" : ", falt tilbake"}, ${p.fs.resets} starter${p.fs.misses ? `, ${p.fs.misses} omstart` : ""}${p.fs.check ? `, sjekk ${p.fs.check.d}/${p.fs.check.lum}/${p.fs.check.rep ?? "-"}` : ""}${p.fs.staleBad ? ", samme bilde" : ""}${p.fs.missBad ? ", mister bilder" : ""})` : "avspiller" + (p.fsWhy ? ` (${p.fsWhy})` : ""))).join(" · ") + (GH.gapN ? ` · hullsøk ${GH.gapOk}/${GH.gapOk + GH.gapBad} hull, ${GH.gapN} bilder, ${((GH.T.gap || 0) / 1000).toFixed(1)} s` : "") + (GH.exactN ? ` · nøyaktige bilder ${GH.exactN}${GH.freshWait ? `, ventet ${GH.freshWait}` : ""}${GH.freshMove ? `, byttet ${GH.freshMove}` : ""}${GH.freshRe ? `, hoppet på nytt ${GH.freshRe}` : ""}${GH.freshRev ? `, lastet på nytt ${GH.freshRev}` : ""}` : "") + " · " +
@@ -7666,7 +7699,7 @@ const GhostCore = (() => {
     muxer.finalize();
     try { if (window.avTimeGraph) window.avTimeGraph({ gap: G.gap, gs: GH.step, vs: step, frames: i, names: [nm("A"), nm("B")] }); } catch (e) { console.warn("tidsgraf", e); }   // 1.10.49: tidsgraf
     done(new Blob([muxer.target.buffer], { type: "video/mp4" }), "mp4");
-    if ((encRe || (window.avGpuLost || 0) > gpu0) && window.avGpuNotice) setTimeout(() => window.avGpuNotice(encCut ? "cut" : "after"), 120);   // 1.10.74
+    if ((encRe || GH.gpuRec || (window.avGpuLost || 0) > gpu0) && window.avGpuNotice) setTimeout(() => window.avGpuNotice(encCut || cutErr ? "cut" : "after"), 120);   // 1.10.74/75
     if (st.posterBlob) { try { if (st.posterUrl) URL.revokeObjectURL(st.posterUrl); st.posterUrl = URL.createObjectURL(st.posterBlob); els.result.poster = st.posterUrl; } catch (e) {} st.posterBlob = null; }
     // 1.9.48: analysedata kan lastes ned og sendes til feilsøking (sporingsboksene, kamerabevegelse, sikkerhet; ingen bilder)
     setTimeout(() => { if (!els.diag || els.diag.querySelector(".dbgdl")) return;
@@ -7988,7 +8021,7 @@ const GhostCore = (() => {
     const v = p.v, PG = window.avPlay || (window.avPlay = { ok: 0, miss: 0 });
     if (GH.play === false || (AV_IOS && !(p.hdFile && p.file === p.hdFile)) || !v.requestVideoFrameCallback || v.error || p.revP || p.pgBad) return false;
     const cur = p.pcOn ? p.pcT : v.currentTime, fr = p.pgFr || 1 / 60, eps = 0.002;
-    if (!(time > cur + eps) || time - cur > 0.6 || time > p.dur - 0.05) return false;
+    if (!(time > cur + eps) || time - cur > 0.6 || time > p.dur - (window.avPlayEnd != null ? window.avPlayEnd : 1.0)) return false;   // 1.10.75: siste sekund hoppes
     if (!p.pc || p.pc.width !== v.videoWidth || p.pc.height !== v.videoHeight) {
       p.pc = Object.assign(document.createElement("canvas"), { width: v.videoWidth, height: v.videoHeight });
       p.pc.videoWidth = v.videoWidth; p.pc.videoHeight = v.videoHeight; p.pcG = p.pc.getContext("2d");
@@ -8292,7 +8325,7 @@ const GhostCore = (() => {
     setZ(z0); document.querySelectorAll(".chip[data-zoomv]").forEach(c => c.addEventListener("click", () => setZ(c.dataset.zoomv))); }
   st.lines = $("#withLines").checked;
   $("#withLines").addEventListener("change", e => { st.lines = e.target.checked; });
-  els.make.addEventListener("click", () => st.kind === "ghost" ? makeGhost() : makeVideo());
+  els.make.addEventListener("click", () => { if ((window.avGpuLost || 0) > 0 && window.avGpuNotice && window.avGpuWatch !== false) window.avGpuNotice("before"); st.kind === "ghost" ? makeGhost() : makeVideo(); });   // 1.10.75
   els.stop.addEventListener("click", finishRecording);
   $("#busyStop").addEventListener("click", finishRecording);
   $("#setEnd").addEventListener("click", () => { if (st.playing) pause(); st.endT = st.t; ui(); });
@@ -11117,7 +11150,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.74 · 12.12.2026";
+  const AV_VERSION = "1.10.75 · 12.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? avDE("Version ") : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
