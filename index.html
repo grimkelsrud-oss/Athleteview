@@ -7,7 +7,7 @@ var AVDE = AVLANG === "de" ? {"My skiers": "Meine Läufer", "Edit names": "Namen
 function avIsPc() { try { return !matchMedia("(pointer: coarse)").matches && !/iP(hone|ad|od)|Android/.test(navigator.userAgent); } catch (e) { return false; } }   // 1.10.76
 function avGpuCrashed() { try { const t = +localStorage.getItem("av.gpuCrash"); return t > 0 && Date.now() - t < 60 * 864e5; } catch (e) { return false; } }   // 1.10.76: grafikken har krasjet på denne PC-en (siste 60 dager)
 function avPcHDOn() { return !!window.VideoEncoder && window.avPcHD === true && avIsPc(); }   // 1.10.77: bare når det slås på
-if (typeof AVDE !== "undefined" && AVDE) Object.assign(AVDE, { "Preparing the 4K video ({0}) … ": "4K-Video wird vorbereitet ({0}) … ", "Preparing the iPhone video ({0}) … ": "iPhone-Video wird vorbereitet ({0}) … ", "Preparing the video ({0}) … ": "Video wird vorbereitet ({0}) … ", "The 4K videos are ready ({0} s). You can set the start now.": "Die 4K-Videos sind bereit ({0} s). Du kannst jetzt den Start setzen." });   // 1.10.76
+if (typeof AVDE !== "undefined" && AVDE) Object.assign(AVDE, { "Preparing the 4K video ({0}) … ": "4K-Video wird vorbereitet ({0}) … ", "Preparing the iPhone video ({0}) … ": "iPhone-Video wird vorbereitet ({0}) … ", "Preparing the video ({0}) … ": "Video wird vorbereitet ({0}) … ", "Starting the analysis model …": "Analysemodell wird gestartet …", "Starting …": "Wird gestartet …", "The 4K videos are ready ({0} s). You can set the start now.": "Die 4K-Videos sind bereit ({0} s). Du kannst jetzt den Start setzen." });   // 1.10.76
 function avDE(s) { if (AVDE && typeof s === "string") { var k = s.replace(/\s+/g, " ").trim(), t = AVDE[k]; if (t !== undefined) return s.match(/^\s*/)[0] + t + s.match(/\s*$/)[0]; } return s; }
 function avDEf(k, a) { var t = AVDE && AVDE[k] !== undefined ? AVDE[k] : k; return t.replace(/\{(\d+)\}/g, function (m, i) { return a[+i]; }); }
 window.avWide = function () {   // 1.10.5: hva stikker ut til høyre? (til analysedataene)
@@ -2793,7 +2793,7 @@ canvas, video { min-width: 0; }
   <div class="herorow"><div class="herovids">
   <video class="hero herod" src="av/forside-dobbel.mp4?v=10474" poster="av/forside-dobbel.jpg" autoplay muted loop playsinline preload="auto" aria-label="Eksempel på analysevideo med ghost og linjer"></video>
   <video class="hero herosingel" src="av/forside-singel.mp4?v=11050" poster="av/forside-singel.jpg?v=11050" muted loop playsinline preload="metadata" aria-label="Eksempel på seriebilder i Singel" hidden></video>
-  <video class="hero heroname" src="av/navngi.mp4" poster="av/navngi.jpg" muted loop playsinline preload="auto" aria-label="Videoer fra mobilen legges i en mappe og navngis på PC-en" hidden></video></div>
+  <video class="hero heroname" src="av/navngi.mp4" poster="av/navngi.jpg" muted loop playsinline preload="metadata" aria-label="Videoer fra mobilen legges i en mappe og navngis på PC-en" hidden></video></div>
   <div class="herotxt">
     <div class="card hcard" data-for="duo"><h2>Dobbel</h2><p><span class="l-no">Lag en film med 2 løpere – side om side, ghost eller ghost med linjer.</span><span class="l-en" lang="en">Make a video with 2 skiers – side by side, ghost or ghost with lines.</span></p></div>
     <div class="card hcard" data-for="single"><h2>Singel</h2><p><span class="l-no">Se dynamikken og detaljene på en løper gjennom svingene. Velg et punkt i løypen og det beregnes og tegnes vinkler på bildet.</span><span class="l-en" lang="en">See the dynamics and details of one skier through the turns. Pick a point on the course, and the angles are calculated and drawn on the image.</span></p></div>
@@ -5741,6 +5741,7 @@ const GhostCore = (() => {
   // 2) Video: A vises som vanlig med automatisk zoom på løperne. Fra B klippes bare løperen ut og legges inn halvgjennomsiktig i blått.
   const GH = { step: 2 / 30, an: 640, blue: "47,111,228" };
   const SEG_REMOTE = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
+  const mdlTouch2 = (o, fn) => { if (window.avMdlTouch) window.avMdlTouch(o, fn); };
   async function ghostModels() {
     if (!window.avModels) throw new Error("analysemodellen mangler");
     const m = await window.avModels(say);
@@ -5751,6 +5752,7 @@ const GhostCore = (() => {
       // 1.9.56: på igjen (forstyrrelsen i 1.9.53 kom trolig fra bildelesingen, rettet i 1.9.54). GH.segGpu = false slår den av
       if (GH.segGpu !== false && !AV_IOS) try { m.segG = await m.lib.ImageSegmenter.createFromOptions(m.fs, { baseOptions: { ...a, delegate: "GPU" }, runningMode: "IMAGE", outputConfidenceMasks: true, outputCategoryMask: false }); } catch (e) { m.segG = null; }
     }
+    mdlTouch2(m.seg, "segment"); mdlTouch2(m.segG, "segment");   // 1.10.83
     m.segPick = { n: 0, t: { C: 0, G: 0 }, c: { C: 0, G: 0 }, use: m.segG ? null : "C" }; GH.segUse = m.segG ? null : "CPU";
     return m;
   }
@@ -7038,6 +7040,10 @@ const GhostCore = (() => {
   async function wakeGet() { try { if (navigator.wakeLock && !document.hidden) { wakeL = await navigator.wakeLock.request("screen"); GH.wake = true; } } catch (e) { GH.wake = false; } }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && wakeOn && (!wakeL || wakeL.released)) wakeGet(); });
   async function makeGhost() {
+    window.avMdlHold = (window.avMdlHold || 0) + 1;   // 1.10.83: modellene frigjøres ikke underveis
+    try { return await makeGhostW(); } finally { window.avMdlHold = Math.max(0, (window.avMdlHold || 1) - 1); window.avMdlUse = Date.now(); }
+  }
+  async function makeGhostW() {
     wakeOn = true; GH.wake = null; GH.hiddenN = 0; await wakeGet();
     try { return await makeGhost1(); }
     finally { wakeOn = false; try { if (wakeL) await wakeL.release(); } catch (e) {} wakeL = null; }
@@ -9962,11 +9968,16 @@ const GhostCore = (() => {
   const MP_VER = "0.10.14";
   const LOCAL = new URL("av/", document.baseURI).href;
   const REMOTE = { lib: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/`, models: "https://storage.googleapis.com/mediapipe-models/" };
-  let mpP = null;
+  let mpP = null, mpReady = false;   // 1.10.83: mpReady = modellene er klare (kan frigjøres)
+  const mdlSeen = () => { try { return !!localStorage.getItem("av.mdl"); } catch (e) { return false; } };
+  const mdlTouch = (o, fn) => { if (!o || !o[fn] || o[fn].avT) return; const f = o[fn].bind(o); o[fn] = (...a) => { window.avMdlUse = Date.now(); return f(...a); }; o[fn].avT = 1; };
+  window.avMdlTouch = mdlTouch;
   function models(note) {
     if (mpP) return mpP;
+    const seen = mdlSeen(), tL = performance.now();
     mpP = (async () => {
-      (note || say)((AVL ? avDE("Loading analysis model … (first time only, about 17 MB)") : "Laster analysemodell … (bare første gang, ca. 17 MB)"));
+      (note || say)(seen ? (AVL ? avDE("Starting the analysis model …") : "Starter analysemodellen …")
+        : (AVL ? avDE("Loading analysis model … (first time only, about 17 MB)") : "Laster analysemodell … (bare første gang, ca. 17 MB)"));
       // Modellfilen hentes ved siden av siden: som den er, eller som tekst (base64) der serveren ikke leverer modellfiler
       const asset = async (name, remote) => {
         for (const url of [LOCAL + "models/" + name, LOCAL + "models/" + name + ".b64.txt"]) {
@@ -9996,8 +10007,22 @@ const GhostCore = (() => {
         try { const r = { ...(await make("GPU")), lib, fs, asset }; window.avDet = "GPU"; return r; } catch (e) { const r = { ...(await make("CPU")), lib, fs, asset }; window.avDet = "CPU"; return r; }
       };
       try { return await build(LOCAL); } catch (e) { return await build(REMOTE.lib); }
-    })().catch(e => { mpP = null; throw e; });
+    })().then(m => {
+      mpReady = true; window.avMdlUse = Date.now(); mdlTouch(m.pose, "detect"); mdlTouch(m.det, "detect");
+      window.avMdlLoads = (window.avMdlLoads || 0) + 1; window.avMdlMs = Math.round(performance.now() - tL);
+      try { localStorage.setItem("av.mdl", "1"); } catch (e) {}
+      console.info("analysemodeller klare", window.avMdlMs, "ms", "(gang " + window.avMdlLoads + ")"); return m;
+    }).catch(e => { mpP = null; mpReady = false; throw e; });
     return mpP;
+  }
+  // 1.10.83: frigjør modellene (lastes på nytt neste gang de trengs)
+  window.avModelsReady = () => mpReady;
+  window.avModelsFree = why => {
+    if (!mpP || !mpReady) return false;
+    const p = mpP; mpP = null; mpReady = false;
+    p.then(m => { for (const k of ["pose", "det", "seg", "segG"]) { try { if (m[k] && m[k].close) m[k].close(); } catch (e) {} m[k] = null; } }).catch(() => {});
+    window.avMdlFreed = (window.avMdlFreed || 0) + 1; console.info("analysemodeller frigjort:", why || "");
+    return true;
   }
 
   // ---- finn løperen og leddene ----
@@ -10718,6 +10743,11 @@ const GhostCore = (() => {
   // 3) GhostCore.track2 (samme sporing som ghost/linjer) finner løperens vei gjennom hele videoen, med startpunktet der du trykket.
   // 4) Filmen lages: et bilde av løperen hver gang løperen har flyttet seg nok, plassert der løperen var i løypa.
   async function run() {
+    window.avMdlHold = (window.avMdlHold || 0) + 1;   // 1.10.83
+    try { if (!R.busy) { el.ptxt.textContent = ""; el.bar.style.width = "0%"; } } catch (e) {}   // 1.10.83: ikke gammel tekst fra forrige serie
+    try { return await runW(); } finally { window.avMdlHold = Math.max(0, (window.avMdlHold || 1) - 1); window.avMdlUse = Date.now(); }
+  }
+  async function runW() {
     const S = E.S; if (!S.file || !S.ready || R.busy) return;
     E.v.pause();
     if (!(window.VideoEncoder && window.VideoFrame && window.Mp4Muxer)) { say(T("Nettleseren kan ikke lage video. Prøv Chrome, Edge eller Safari (nyeste versjon).", avDE("The browser cannot make video. Try Chrome, Edge or Safari (latest version).")), true); return; }
@@ -10746,7 +10776,7 @@ const GhostCore = (() => {
     let wake = null; try { if (navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
     let src = null; const T0 = performance.now();
     say(T("Lager seriebilder … La siden være åpen til den er ferdig.", avDE("Making the sequence … Keep the page open until it is done.")));
-    prog(0, T("Laster analysemodell …", avDE("Loading analysis model …")));
+    prog(0, window.avModelsReady && window.avModelsReady() ? T("Starter …", avDE("Starting …")) : T("Laster analysemodell …", avDE("Loading analysis model …")));   // 1.10.83
     liveShow(true);
     const dbg = window.avSerLast = { t0, tEnd, gap: R.gap, v: "1.10.33" };
     try {
@@ -11379,7 +11409,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.82 · 13.12.2026";
+  const AV_VERSION = "1.10.84 · 13.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? avDE("Version ") : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
@@ -12082,12 +12112,14 @@ const GhostCore = (() => {
   }
   function fit() {
     var vv = window.visualViewport, ex = document.body.classList.contains("exporting");
-    var bad = ex && vv && window.avVVGuard !== false && (vv.height < 260 || vv.height < 0.5 * (window.innerHeight || 0) || (window.top !== window && vv.height < 0.5 * (screen.height || 0)));   // 1.10.54
+    var inFrame = false; try { inFrame = window.top !== window; } catch (e) { inFrame = true; }
+    var bad = ex && vv && window.avVVGuard !== false && (vv.height < 260 || vv.height < 0.5 * (window.innerHeight || 0) || (inFrame && vv.height < 0.5 * (screen.height || 0)));   // 1.10.54
+    if (ex && (inFrame && window.avFrameFlow !== false || st.dataset.vvBad)) bad = true;   // 1.10.84: innebygd side alltid på siden; ingen veksling under filmlagingen
     if (!bad && st.dataset.vvBad) { delete st.dataset.vvBad; st.style.position = st.style.inset = ""; if (ex) st.style.removeProperty("height"); }
     if (bad) { var w0 = st.clientWidth || window.innerWidth, r = (vA.videoHeight / vA.videoWidth || 0.5625) + (vB.videoHeight / vB.videoWidth || 0.5625), first = !st.dataset.vvBad;
       st.dataset.vvBad = "1"; GH_vvBad = (vv.height | 0);
       st.style.position = "relative"; st.style.inset = "auto"; st.style.left = st.style.top = st.style.width = st.style.right = st.style.bottom = ""; st.style.boxSizing = "border-box";
-      st.style.setProperty("height", Math.round(w0 * r + 4 + 92) + "px", "important");
+      st.style.setProperty("height", Math.round(Math.max(300, w0 * r + 4 + 92)) + "px", "important");
       if (busy) busy.style.left = busy.style.width = busy.style.right = busy.style.bottom = busy.style.top = "";
       if (first) setTimeout(function () { try { st.scrollIntoView({ block: "start" }); } catch (e) {} }, 60);
       return; }
@@ -13253,6 +13285,30 @@ const GhostCore = (() => {
       setTimeout(function () { var a = document.getElementById("vA"), b = document.getElementById("vB"), st = document.getElementById("stage");
         if (!a || !b || !st || window.avHdBusy || document.body.classList.contains("zoomed")) return;
         if (a.readyState >= 2 && b.readyState >= 2 && a.getAttribute("src") && b.getAttribute("src")) show(st); }, 700); }); });
+})();
+</script>
+
+<script>
+// 1.10.83: mindre minne når Athleteview ikke brukes (Safari/Chrome lukker tunge faner i bakgrunnen:
+// «Det oppsto et gjentakende problem»). Analysemodellene frigjøres og lastes igjen ved behov. Av: window.avMdlFree=false.
+(() => {
+  const mob = (window.matchMedia && matchMedia("(pointer: coarse)").matches) || /iP(hone|ad|od)|Android/.test(navigator.userAgent);
+  const HID = mob ? 0 : 10 * 60e3, IDLE = mob ? 3 * 60e3 : 0;
+  const vis = id => { const e = document.getElementById(id); return !!(e && !e.hidden); };
+  const busy = () => (window.avMdlHold || 0) > 0 || vis("pickRun") || vis("serProg") || vis("busy") || window.avHdBusy === true;
+  const free = why => { if (window.avMdlFree === false || busy() || !window.avModelsFree) return false; return window.avModelsFree(why); };
+  window.avMdlFreeNow = free;
+  let tH = null;
+  document.addEventListener("visibilitychange", () => {
+    clearTimeout(tH); tH = null;
+    if (document.visibilityState !== "hidden") return;
+    if (!busy()) for (const v of document.querySelectorAll("video")) try { if (!v.paused) v.pause(); } catch (e) {}
+    if (HID === 0) free("bakgrunn"); else tH = setTimeout(() => { if (document.hidden) free("bakgrunn " + HID / 60e3 + " min"); }, HID);
+  });
+  addEventListener("pagehide", () => free("pagehide"));
+  if (IDLE) setInterval(() => {
+    if (!document.hidden && window.avModelsReady && window.avModelsReady() && Date.now() - (window.avMdlUse || 0) > IDLE) free("ikke brukt " + IDLE / 60e3 + " min");
+  }, 30e3);
 })();
 </script>
 </body>
