@@ -1,0 +1,5 @@
+# Athleteview: alle søkemotorer og AI-søk er velkomne
+User-agent: *
+Allow: /
+
+Sitemap: https://www.athleteview.no/sitemap.xml

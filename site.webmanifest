@@ -1,0 +1,29 @@
+{
+ "name": "Athleteview",
+ "short_name": "Athleteview",
+ "description": "Lag ghost-video med linjer og tidsforskjell av to alpinløpere, eller seriebilder og vinkler av én løper. Gratis i nettleseren på mobil og PC, uten opplasting.",
+ "lang": "nb",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#14202b",
+ "theme_color": "#14202b",
+ "icons": [
+  {
+   "src": "/av/ikon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/av/ikon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/av/ikon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

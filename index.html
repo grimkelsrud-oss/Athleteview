@@ -27,8 +27,28 @@ window.avSavePick = async function (blob, filename, mime, ext, desc) {   // 1.10
   catch (e) { return e && e.name === "AbortError" ? "abort" : false; } };</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="description" content="Sammenlign to alpinløpere side om side. Velg to videoer, synk startpunktet og lagre som én video.">
+<meta name="description" content="Lag ghost-video med linjer og tidsforskjell av to alpinløpere, eller seriebilder og vinkler av én løper. Gratis i nettleseren på mobil og PC, uten opplasting.">
 <meta name="theme-color" content="#14202b">
+<link rel="canonical" href="https://www.athleteview.no/">
+<link rel="alternate" hreflang="nb" href="https://www.athleteview.no/">
+<link rel="alternate" hreflang="en" href="https://www.athleteview.no/en/">
+<link rel="alternate" hreflang="de" href="https://www.athleteview.no/de/">
+<link rel="alternate" hreflang="x-default" href="https://www.athleteview.no/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Athleteview">
+<meta property="og:title" content="Athleteview – videoanalyse for alpinister | ghost-video og seriebilder">
+<meta property="og:description" content="Lag ghost-video med linjer og tidsforskjell av to alpinløpere, eller seriebilder og vinkler av én løper. Gratis i nettleseren på mobil og PC, uten opplasting.">
+<meta property="og:url" content="https://www.athleteview.no/">
+<meta property="og:image" content="https://www.athleteview.no/av/deling.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="nb_NO">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="av/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="av/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="av/ikon-180.png">
+<link rel="manifest" href="site.webmanifest">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://www.athleteview.no/#org", "name": "Athleteview", "url": "https://www.athleteview.no/", "logo": "https://www.athleteview.no/av/ikon-512.png"}, {"@type": "WebSite", "@id": "https://www.athleteview.no/#site", "url": "https://www.athleteview.no/", "name": "Athleteview", "inLanguage": ["nb", "en", "de"], "publisher": {"@id": "https://www.athleteview.no/#org"}}, {"@type": "WebApplication", "@id": "https://www.athleteview.no/#app", "name": "Athleteview", "url": "https://www.athleteview.no/", "applicationCategory": "SportsApplication", "operatingSystem": "Web, iOS, Android, Windows, macOS", "browserRequirements": "Chrome, Edge or Safari", "description": "Lag ghost-video med linjer og tidsforskjell av to alpinløpere, eller seriebilder og vinkler av én løper. Gratis i nettleseren på mobil og PC, uten opplasting.", "inLanguage": ["nb", "en", "de"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "NOK"}, "publisher": {"@id": "https://www.athleteview.no/#org"}}]}</script>
 <style>
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 body { margin: 0; }
@@ -51,7 +71,7 @@ body { margin: 0; }
 .tg-now { font-size: .9rem; font-weight: 600; }
 .tg-note { margin: 0; font-size: .82rem; color: var(--muted); line-height: 1.4; }
 </style>
-<title>Athleteview</title>
+<title>Athleteview – videoanalyse for alpinister | ghost-video og seriebilder</title>
 <script>/* 1.10.74 grafikkvakt (gpu-patch.py): grafikkrasj i nettleseren, svart video */
 (function () {
   if (window.avGpuWatch === false) return;
@@ -2687,6 +2707,8 @@ body.exporting .mprog, body.zoomed .mprog { display: none !important; }
 .habout p { margin: 0; }
 .hfoot { color: var(--muted); font-size: .85rem; text-align: center; margin: 0; }
 .hfoot a { color: inherit; }
+.hlinks { color: var(--muted); font-size: .9rem; text-align: center; margin: 0; line-height: 1.9; }
+.hlinks a { color: inherit; }
 h1.avh1 { cursor: pointer; }
 @media (max-width: 767px) {
   .hvids, .hcols { grid-template-columns: minmax(0,1fr); }
@@ -3617,6 +3639,9 @@ canvas, video { min-width: 0; }
         </div>
       </div>
     </div>
+    <p class="hlinks l-no"><a href="dobbel/">Dobbel</a> · <a href="singel/">Singel</a> · <a href="filming/">Om filming</a> · <a href="faq/">Spørsmål og svar</a> · <a href="en/" hreflang="en">English</a> · <a href="de/" hreflang="de">Deutsch</a></p>
+    <p class="hlinks l-en" lang="en"><a href="en/double/" data-de="de/doppel/|Doppel">Double</a> · <a href="en/single/" data-de="de/einzel/|Einzel">Single</a> · <a href="en/filming/" data-de="de/filmen/|Über das Filmen">About filming</a> · <a href="en/faq/" data-de="de/faq/|Häufige Fragen">FAQ</a> · <a href="./" hreflang="nb" onclick="try{localStorage.setItem('av.lang','nb')}catch(e){}">Norsk</a></p>
+    <script>if (AVLANG === "de") document.querySelectorAll(".hlinks [data-de]").forEach(function (a) { var p = a.dataset.de.split("|"); a.href = p[0]; a.textContent = p[1]; a.removeAttribute("data-de"); });</script>
     <p class="hfoot"><span id="homeVer"></span></p>
   </div>
 
@@ -11409,7 +11434,7 @@ const GhostCore = (() => {
       if (hn) { hn.hidden = !on("nameView"); if (hn.hidden) hn.pause(); else if (!rm()) heroPlay(hn); } };
     for (const b of document.querySelectorAll(".tabs button[data-view]")) b.addEventListener("click", () => requestAnimationFrame(sync));
     sync(); }
-  const AV_VERSION = "1.10.84 · 13.12.2026";
+  const AV_VERSION = "1.10.89 · 18.12.2026";
   const btn = document.getElementById("menuBtn"), list = document.getElementById("menuList"), about = document.getElementById("about");
   document.getElementById("aboutVer").textContent = (AVL ? avDE("Version ") : "Versjon ") + AV_VERSION;
   const setOpen = open => { list.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
@@ -12084,7 +12109,8 @@ const GhostCore = (() => {
     if (window.avLiveOff || !document.body.classList.contains("exporting")) return;
     var now = performance.now(); if (now - last < 80) return; last = now;
     if (outC) outC.classList.remove("on");
-    for (var k of ["A", "B"]) { if (!pan[k]) continue; if (!cv[k]) cv[k] = mk(pan[k], "in"); draw(cv[k], k === "A" ? a : b, marks && marks[k], col[k], mode || "final"); }
+    for (var k of ["A", "B"]) { if (!pan[k]) continue; if (!cv[k]) cv[k] = mk(pan[k], "in"); var srch = mode === "search" && window.avLiveRing !== true;   /* 1.10.88: ingen foreløpige ringer */
+      draw(cv[k], k === "A" ? a : b, srch ? null : marks && marks[k], col[k], srch ? null : mode || "final"); }
   };
   window.avLiveOut = function (src) {
     if (window.avLiveOff || window.avLiveHold || !src || !document.body.classList.contains("exporting")) return;   // 1.10.78: står stille under redning
@@ -12116,7 +12142,7 @@ const GhostCore = (() => {
     var bad = ex && vv && window.avVVGuard !== false && (vv.height < 260 || vv.height < 0.5 * (window.innerHeight || 0) || (inFrame && vv.height < 0.5 * (screen.height || 0)));   // 1.10.54
     if (ex && (inFrame && window.avFrameFlow !== false || st.dataset.vvBad)) bad = true;   // 1.10.84: innebygd side alltid på siden; ingen veksling under filmlagingen
     if (!bad && st.dataset.vvBad) { delete st.dataset.vvBad; st.style.position = st.style.inset = ""; if (ex) st.style.removeProperty("height"); }
-    if (bad) { var w0 = st.clientWidth || window.innerWidth, r = (vA.videoHeight / vA.videoWidth || 0.5625) + (vB.videoHeight / vB.videoWidth || 0.5625), first = !st.dataset.vvBad;
+    if (bad) { var w0 = st.clientWidth || window.innerWidth, rA = vA.videoHeight / vA.videoWidth || 0.5625, rB = vB.videoHeight / vB.videoWidth || 0.5625, r = st.classList.contains("stack") || window.avFrameStackH === true ? rA + rB : Math.max(rA, rB) / 2, first = !st.dataset.vvBad;   /* 1.10.89: side om side */
       st.dataset.vvBad = "1"; GH_vvBad = (vv.height | 0);
       st.style.position = "relative"; st.style.inset = "auto"; st.style.left = st.style.top = st.style.width = st.style.right = st.style.bottom = ""; st.style.boxSizing = "border-box";
       st.style.setProperty("height", Math.round(Math.max(300, w0 * r + 4 + 92)) + "px", "important");
